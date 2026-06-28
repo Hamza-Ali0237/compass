@@ -28,6 +28,33 @@ Compass: a RAG document-Q&A demo. Upload documents, ask questions, get answers g
 
 ## Stack
 
-- Frontend: Next.js + TypeScript + Tailwind.
-- Backend: Python + FastAPI.
-- RAG: a vector store plus an LLM, with retrieval-grounded answers and citations.
+- Frontend: Next.js + TypeScript + Tailwind v4, react-markdown. Styled in the Struoware brand, with the design tokens and self-hosted fonts (Clash Display, Switzer, JetBrains Mono) lifted from the main struoware-site.
+- Backend: Python 3.12 + FastAPI. Python 3.12 is required, not 3.13: Intel macOS has no onnxruntime wheel for 3.13, which fastembed needs.
+- LLM: Groq, default `openai/gpt-oss-120b` (free tier). We avoid `llama-3.3-70b-versatile`, which Groq is deprecating on the free tier.
+- Embeddings: fastembed running `BAAI/bge-small-en-v1.5` locally (ONNX, no PyTorch).
+- Vector store: Chroma, persisted locally, cosine space.
+
+## Progress
+
+The demo works end to end. Keep this section current as the state changes.
+
+Done:
+
+- Scaffold: Next.js frontend and FastAPI backend, both running.
+- RAG pipeline: parse (PDF, TXT, Markdown), chunk, embed, store, retrieve, generate. Inline citations to the source.
+- Two-layer honesty: a retrieval similarity threshold (default 0.45) short-circuits to "we don't know" without calling the model, and the grounded prompt makes the model say it does not know when the context does not cover the question. An answer that cites no source is reported as not grounded.
+- Branded UI: drop zone, question box, polished answer panel with accent citation chips that link to source cards (filename, page, match score, snippet).
+- Clear-documents control (`DELETE /documents`) to reset between demos.
+
+Open:
+
+- No automated test suite.
+- Single shared document store (no per-user or per-session isolation).
+- Answers are not streamed.
+- PDF parsing is text only (no tables, images, or OCR).
+
+## Run
+
+- Backend: Python 3.12 venv, `pip install -r requirements.txt`, set `GROQ_API_KEY` in `backend/.env`, then `uvicorn app.main:app --reload --port 8000`.
+- Frontend: `npm install`, then `npm run dev`, open `http://localhost:3000`.
+- Full setup, env vars, and API are documented in `README.md` and `backend/README.md`.

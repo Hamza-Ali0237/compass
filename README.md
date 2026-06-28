@@ -4,25 +4,53 @@ A RAG document Q&A app. Upload documents, ask questions, and get answers
 grounded in the source with citations. When the documents do not support an
 answer, we say so.
 
-The backend RAG pipeline is in place: upload documents, ask questions, and
-get answers grounded in the source with citations, with an honest "we don't
-know" when the documents do not cover the question. The frontend upload and
-question UI comes next.
+Compass is a focused demo, not a full product: no auth, no multi-user, one
+clean flow. The defensible features are the point: grounded answers,
+citations back to the source, and an honest "we don't know."
+
+## Status
+
+Working end to end. You can upload a document, ask a question, and get a
+grounded answer with clickable citations, all in the Struoware-branded UI.
+
+Done:
+
+- Ingest: parse (PDF, TXT, Markdown), chunk, embed, and store
+- Grounded Q&A over Groq with inline citations to the source
+- Two-layer honesty: a retrieval threshold and a grounded prompt, so we
+  answer "we don't know" rather than guess
+- Branded UI: drop zone, question box, polished answer panel with citation
+  chips that link to their source snippet
+- Clear-documents control to reset between demos
+
+Open:
+
+- No automated test suite yet
+- Single shared document store (no per-user or per-session isolation)
+- Answers are not streamed (the full answer arrives at once)
+- PDF parsing is text only (no tables, images, or OCR)
 
 ## Layout
 
 ```
 compass/
-  frontend/   Next.js + TypeScript + Tailwind
-  backend/    Python + FastAPI
+  frontend/   Next.js + TypeScript + Tailwind, Struoware brand
+  backend/    Python + FastAPI, the RAG pipeline
 ```
 
 ## Stack
 
-- Frontend: Next.js, TypeScript, Tailwind.
-- Backend: Python, FastAPI.
-- RAG: a vector store plus an LLM, with retrieval-grounded answers and
-  citations. Added during feature work.
+- Frontend: Next.js, TypeScript, Tailwind v4, react-markdown. Self-hosted
+  Clash Display, Switzer, and JetBrains Mono, wired through the shared
+  Struoware design tokens.
+- Backend: Python 3.12, FastAPI.
+- LLM: Groq, default `openai/gpt-oss-120b` (free tier).
+- Embeddings: fastembed running `BAAI/bge-small-en-v1.5` locally (ONNX, no
+  PyTorch).
+- Vector store: Chroma, persisted to a local directory, cosine space.
+
+Python 3.12 is required, not 3.13. On Intel macOS there is no onnxruntime
+wheel for 3.13, which fastembed needs. See `backend/README.md`.
 
 ## Running it
 
@@ -30,8 +58,7 @@ Two processes. Start the backend first, then the frontend.
 
 ### Backend
 
-Needs Python 3.12 (see `backend/README.md` for why) and a free Groq API
-key from https://console.groq.com.
+Needs Python 3.12 and a free Groq API key from https://console.groq.com.
 
 ```bash
 cd backend
@@ -43,6 +70,7 @@ uvicorn app.main:app --reload --port 8000
 ```
 
 Confirm: `curl http://localhost:8000/health` returns `{"status":"ok",...}`.
+The embedding model weights (about 130 MB) download once on first use.
 
 ### Frontend
 
@@ -53,19 +81,33 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open `http://localhost:3000`. The status pill reads "API online" once the
-frontend reaches the backend.
+Open `http://localhost:3000`, drop in a document, and ask a question. The
+frontend needs the backend running to upload and answer.
 
 ## Configuration
 
 All configuration is environment based. Each half has its own `.env.example`
 documenting every variable. Nothing sensitive is committed.
 
-| Variable | Where | Purpose |
-| --- | --- | --- |
-| `GROQ_API_KEY` | backend | Groq API key, required to answer questions |
-| `COMPASS_CORS_ORIGINS` | backend | Origins allowed to call the API |
-| `NEXT_PUBLIC_API_BASE_URL` | frontend | Base URL of the Compass API |
+| Variable | Where | Purpose | Default |
+| --- | --- | --- | --- |
+| `GROQ_API_KEY` | backend | Groq API key, required to answer questions | none |
+| `COMPASS_CORS_ORIGINS` | backend | Origins allowed to call the API | `http://localhost:3000` |
+| `COMPASS_LLM_MODEL` | backend | Groq model | `openai/gpt-oss-120b` |
+| `COMPASS_EMBEDDING_MODEL` | backend | fastembed model | `BAAI/bge-small-en-v1.5` |
+| `COMPASS_TOP_K` | backend | Chunks retrieved per question | `5` |
+| `COMPASS_SCORE_THRESHOLD` | backend | Cosine similarity floor for grounding | `0.45` |
+| `COMPASS_CHUNK_SIZE` | backend | Chunk size in characters | `2000` |
+| `COMPASS_CHUNK_OVERLAP` | backend | Chunk overlap in characters | `300` |
+| `COMPASS_VECTOR_DIR` | backend | Chroma persistence directory | `./.chroma` |
+| `NEXT_PUBLIC_API_BASE_URL` | frontend | Base URL of the Compass API | `http://localhost:8000` |
 
-The backend has more tuning knobs (models, retrieval threshold, chunking).
-See `backend/README.md` for the full list.
+## API
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/health` | Liveness probe |
+| `POST` | `/documents` | Upload a document (multipart `file`) |
+| `GET` | `/documents` | List ingested documents and chunk counts |
+| `DELETE` | `/documents` | Clear all documents (reset) |
+| `POST` | `/ask` | Ask a question, get a grounded answer with citations |
