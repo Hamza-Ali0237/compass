@@ -5,8 +5,10 @@ import AnswerPanel from "@/components/AnswerPanel";
 import DocumentList from "@/components/DocumentList";
 import DropZone from "@/components/DropZone";
 import QuestionBox from "@/components/QuestionBox";
+import { Eyebrow } from "@/components/ui/Eyebrow";
 import {
   ask,
+  clearDocuments,
   getDocuments,
   uploadDocument,
   type AskResponse,
@@ -18,6 +20,9 @@ export default function Home() {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
+  const [confirmingClear, setConfirmingClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
+
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
   const [askError, setAskError] = useState<string | null>(null);
@@ -27,8 +32,8 @@ export default function Home() {
     try {
       setDocuments(await getDocuments());
     } catch {
-      // The status of the document list is non-critical. If the API is
-      // down, uploading or asking will surface a clear error.
+      // The document list is non-critical. If the API is down, uploading
+      // or asking will surface a clear error.
     }
   }, []);
 
@@ -49,6 +54,23 @@ export default function Home() {
     }
   }
 
+  async function handleClear() {
+    setClearing(true);
+    setUploadError(null);
+    try {
+      await clearDocuments();
+      await refreshDocuments();
+      setResponse(null);
+      setQuestion("");
+      setAskError(null);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Could not clear.");
+    } finally {
+      setClearing(false);
+      setConfirmingClear(false);
+    }
+  }
+
   async function handleAsk() {
     const trimmed = question.trim();
     if (!trimmed) {
@@ -66,50 +88,86 @@ export default function Home() {
     }
   }
 
+  const hasDocuments = documents.length > 0;
+
   return (
-    <main className="min-h-full bg-zinc-50 dark:bg-black">
-      <div className="mx-auto w-full max-w-3xl px-6 py-12">
-        <header className="mb-10">
-          <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-            Compass
-          </h1>
-          <p className="mt-2 text-zinc-600 dark:text-zinc-400">
+    <main className="relative isolate flex-1">
+      {/* Quiet cool glow, the brand's inner-page hero treatment. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem] bg-[radial-gradient(60%_70%_at_70%_0%,rgba(62,111,176,0.14),transparent_70%)]"
+      />
+
+      <div className="mx-auto w-full max-w-3xl px-5 py-16 sm:px-8 sm:py-24">
+        <header className="mb-14">
+          <Eyebrow>Struoware · RAG demo</Eyebrow>
+          <h1 className="mt-5 font-display text-display-xl text-text">Compass</h1>
+          <p className="mt-6 max-w-2xl text-lg leading-8 text-text-muted">
             Ask questions of your documents and get answers grounded in the
             source. Every claim links to where it came from, and when the
             documents do not cover it, we say so.
           </p>
         </header>
 
-        <section className="mb-8">
+        <section className="mb-12">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <Eyebrow>Documents</Eyebrow>
+            {hasDocuments &&
+              (confirmingClear ? (
+                <span className="flex items-center gap-3 font-mono text-[0.6875rem] uppercase tracking-wider">
+                  <span className="text-text-subtle">Clear all?</span>
+                  <button
+                    type="button"
+                    onClick={handleClear}
+                    disabled={clearing}
+                    className="text-accent-bright transition-colors hover:text-text disabled:opacity-50"
+                  >
+                    {clearing ? "Clearing" : "Confirm"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingClear(false)}
+                    disabled={clearing}
+                    className="text-text-subtle transition-colors hover:text-text"
+                  >
+                    Cancel
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingClear(true)}
+                  className="font-mono text-[0.6875rem] uppercase tracking-wider text-text-subtle transition-colors hover:text-text"
+                >
+                  Clear documents
+                </button>
+              ))}
+          </div>
+
           <DropZone onUpload={handleUpload} uploading={uploading} />
           {uploadError && (
-            <p className="mt-2 text-sm text-red-600 dark:text-red-400">
-              {uploadError}
-            </p>
+            <p className="mt-2 text-sm text-danger">{uploadError}</p>
           )}
           <div className="mt-4">
             <DocumentList documents={documents} />
           </div>
         </section>
 
-        <section className="mb-8">
+        <section className="mb-12">
+          <Eyebrow className="mb-4">Ask</Eyebrow>
           <QuestionBox
             value={question}
             onChange={setQuestion}
             onSubmit={handleAsk}
             asking={asking}
-            disabled={documents.length === 0}
+            disabled={!hasDocuments}
           />
-          {askError && (
-            <p className="mt-2 text-sm text-red-600 dark:text-red-400">
-              {askError}
-            </p>
-          )}
+          {askError && <p className="mt-2 text-sm text-danger">{askError}</p>}
         </section>
 
         {asking && (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            Reading your documents and writing a grounded answer.
+          <p className="font-mono text-[0.6875rem] uppercase tracking-wider text-text-subtle">
+            Reading your documents and writing a grounded answer
           </p>
         )}
 

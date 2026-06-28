@@ -1,21 +1,17 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import { clashDisplay, jetbrainsMono, switzer } from "./fonts";
+import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = {
-  title: "Compass",
+  title: "Compass · Grounded document Q&A",
   description:
-    "Ask questions of your documents and get answers grounded in the source, with citations.",
+    "Ask questions of your documents and get answers grounded in the source, with citations. A struoware demo.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0c1023",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({
@@ -26,9 +22,11 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={cn(clashDisplay.variable, switzer.variable, jetbrainsMono.variable)}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="flex min-h-dvh flex-col bg-bg font-sans text-text antialiased">
+        {children}
+      </body>
     </html>
   );
 }

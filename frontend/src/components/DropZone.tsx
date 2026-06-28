@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { cn } from "@/lib/cn";
 
 type Props = {
   onUpload: (file: File) => void;
@@ -42,11 +43,13 @@ export default function DropZone({ onUpload, uploading }: Props) {
         setDragging(false);
         handleFiles(e.dataTransfer.files);
       }}
-      className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-10 text-center transition-colors ${
+      className={cn(
+        "flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-6 py-12 text-center transition-colors duration-200 ease-forge",
         dragging
-          ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30"
-          : "border-zinc-300 hover:border-zinc-400 dark:border-zinc-700 dark:hover:border-zinc-600"
-      } ${uploading ? "pointer-events-none opacity-60" : ""}`}
+          ? "border-accent-bright bg-surface-2"
+          : "border-border bg-surface hover:border-accent-bright hover:bg-surface-2",
+        uploading && "pointer-events-none opacity-60",
+      )}
     >
       <input
         ref={inputRef}
@@ -55,11 +58,11 @@ export default function DropZone({ onUpload, uploading }: Props) {
         className="hidden"
         onChange={(e) => handleFiles(e.target.files)}
       />
-      <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+      <p className="text-sm font-medium text-text">
         {uploading ? "Adding your document" : "Drop a document here, or click to choose"}
       </p>
-      <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-500">
-        PDF, TXT, or Markdown
+      <p className="mt-2 font-mono text-[0.6875rem] uppercase tracking-wider text-text-subtle">
+        PDF · TXT · Markdown
       </p>
     </div>
   );

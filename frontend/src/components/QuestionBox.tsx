@@ -18,7 +18,7 @@ export default function QuestionBox({
   const canSubmit = value.trim().length > 0 && !asking && !disabled;
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="rounded-lg border border-border bg-surface p-4 transition-colors duration-200 ease-forge focus-within:border-accent-bright">
       <textarea
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -37,17 +37,17 @@ export default function QuestionBox({
             : "Ask a question about your documents"
         }
         disabled={disabled}
-        className="w-full resize-none bg-transparent text-[15px] text-zinc-900 outline-none placeholder:text-zinc-400 disabled:cursor-not-allowed dark:text-zinc-100"
+        className="w-full resize-none bg-transparent text-[15px] text-text outline-none placeholder:text-text-subtle disabled:cursor-not-allowed"
       />
-      <div className="mt-2 flex items-center justify-between">
-        <span className="text-xs text-zinc-400 dark:text-zinc-500">
-          Enter to ask, Shift and Enter for a new line
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <span className="font-mono text-[0.6875rem] uppercase tracking-wider text-text-subtle">
+          Enter to ask · Shift+Enter for a new line
         </span>
         <button
           type="button"
           onClick={onSubmit}
           disabled={!canSubmit}
-          className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-zinc-300 dark:disabled:bg-zinc-700"
+          className="inline-flex h-11 items-center justify-center rounded-md bg-text px-5 text-sm font-medium tracking-tight text-bg shadow-sm transition duration-200 ease-forge hover:-translate-y-px hover:bg-white active:translate-y-0 disabled:pointer-events-none disabled:opacity-40"
         >
           {asking ? "Thinking" : "Ask"}
         </button>

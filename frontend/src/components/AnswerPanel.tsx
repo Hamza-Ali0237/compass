@@ -3,33 +3,34 @@
 import { useState } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import type { AskResponse, Citation } from "@/lib/api";
+import { Eyebrow } from "@/components/ui/Eyebrow";
+import { ForgeCardAccent } from "@/components/ui/ForgeCardAccent";
+import { cn } from "@/lib/cn";
 
-// Minimal element styling so Markdown renders cleanly without pulling in
-// the Tailwind typography plugin.
+// Minimal element styling so Markdown renders cleanly on the dark canvas
+// without pulling in the Tailwind typography plugin.
 const markdownComponents = (
   onCite: (id: number) => void,
   cited: Set<number>,
 ): Components => ({
   p: ({ children }) => (
-    <p className="mb-3 leading-7 text-zinc-800 dark:text-zinc-200">{children}</p>
+    <p className="mb-3 leading-7 text-text last:mb-0">{children}</p>
   ),
   ul: ({ children }) => (
-    <ul className="mb-3 list-disc space-y-1 pl-5 text-zinc-800 dark:text-zinc-200">
+    <ul className="mb-3 list-disc space-y-1.5 pl-5 text-text marker:text-text-subtle">
       {children}
     </ul>
   ),
   ol: ({ children }) => (
-    <ol className="mb-3 list-decimal space-y-1 pl-5 text-zinc-800 dark:text-zinc-200">
+    <ol className="mb-3 list-decimal space-y-1.5 pl-5 text-text marker:text-text-subtle">
       {children}
     </ol>
   ),
   strong: ({ children }) => (
-    <strong className="font-semibold text-zinc-900 dark:text-zinc-50">
-      {children}
-    </strong>
+    <strong className="font-semibold text-text">{children}</strong>
   ),
   code: ({ children }) => (
-    <code className="rounded bg-zinc-100 px-1 py-0.5 text-sm dark:bg-zinc-800">
+    <code className="rounded-sm bg-surface-2 px-1.5 py-0.5 font-mono text-[0.85em] text-text">
       {children}
     </code>
   ),
@@ -42,7 +43,7 @@ const markdownComponents = (
           href={href}
           target="_blank"
           rel="noreferrer"
-          className="text-emerald-700 underline dark:text-emerald-400"
+          className="text-accent-bright underline decoration-accent/40 underline-offset-2 hover:decoration-accent-bright"
         >
           {children}
         </a>
@@ -56,11 +57,12 @@ const markdownComponents = (
         disabled={!known}
         onClick={() => onCite(id)}
         title={known ? `Jump to source ${id}` : `Source ${id}`}
-        className={`mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded px-1 align-text-top text-xs font-semibold ${
+        className={cn(
+          "mx-0.5 inline-flex h-[1.15rem] min-w-[1.15rem] translate-y-[1px] items-center justify-center rounded-sm px-1 font-mono text-[0.7rem] font-medium tabular-nums transition-colors duration-150",
           known
-            ? "cursor-pointer bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-300 dark:hover:bg-emerald-900"
-            : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800"
-        }`}
+            ? "cursor-pointer bg-accent/15 text-accent-bright ring-1 ring-inset ring-accent/40 hover:bg-accent/25 hover:text-text"
+            : "bg-surface-2 text-text-subtle",
+        )}
       >
         {id}
       </button>
@@ -77,33 +79,33 @@ function SourceCard({
 }) {
   const location =
     citation.page !== null
-      ? `${citation.filename}, page ${citation.page}`
+      ? `${citation.filename} · p.${citation.page}`
       : citation.filename;
   return (
     <li
       id={`cite-${citation.id}`}
-      className={`scroll-mt-24 rounded-lg border p-4 transition-colors ${
+      className={cn(
+        "group relative scroll-mt-24 overflow-hidden rounded-md border p-4 transition-colors duration-200 ease-forge",
         active
-          ? "border-emerald-400 bg-emerald-50 dark:border-emerald-500 dark:bg-emerald-950/30"
-          : "border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
-      }`}
+          ? "border-accent-bright bg-surface-2"
+          : "border-border bg-surface hover:border-accent-bright hover:bg-surface-2",
+      )}
     >
+      <ForgeCardAccent />
       <div className="mb-2 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded bg-emerald-100 px-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-sm bg-accent/15 px-1 font-mono text-[0.7rem] font-medium text-accent-bright ring-1 ring-inset ring-accent/40">
             {citation.id}
           </span>
-          <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+          <span className="truncate font-mono text-xs text-text-muted">
             {location}
           </span>
         </div>
-        <span className="text-xs text-zinc-400 dark:text-zinc-500">
-          match {(citation.score * 100).toFixed(0)}%
+        <span className="shrink-0 font-mono text-[0.6875rem] uppercase tracking-wider text-text-subtle">
+          {(citation.score * 100).toFixed(0)}% match
         </span>
       </div>
-      <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-        {citation.snippet}
-      </p>
+      <p className="text-sm leading-6 text-text-muted">{citation.snippet}</p>
     </li>
   );
 }
@@ -128,12 +130,18 @@ export default function AnswerPanel({ response }: { response: AskResponse }) {
   );
 
   return (
-    <section className="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
+    <section className="group relative overflow-hidden rounded-lg border border-border bg-surface p-6 sm:p-8">
+      <ForgeCardAccent />
+
+      <Eyebrow className="mb-5">
+        {response.grounded ? "Grounded answer" : "No grounded answer"}
+      </Eyebrow>
+
       {!response.grounded && (
-        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+        <p className="mb-4 border-l-2 border-border pl-4 text-sm text-text-subtle">
           We could not ground this in your documents, so we are not citing any
           source.
-        </div>
+        </p>
       )}
 
       <div className="text-[15px]">
@@ -143,10 +151,8 @@ export default function AnswerPanel({ response }: { response: AskResponse }) {
       </div>
 
       {response.citations.length > 0 && (
-        <div className="mt-6 border-t border-zinc-100 pt-5 dark:border-zinc-800">
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-            Sources
-          </h3>
+        <div className="mt-7 border-t border-border pt-6">
+          <Eyebrow className="mb-4">Sources</Eyebrow>
           <ul className="space-y-3">
             {response.citations.map((citation) => (
               <SourceCard
