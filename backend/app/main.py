@@ -67,6 +67,12 @@ def list_documents() -> list[DocumentSummary]:
     ]
 
 
+@app.delete("/documents")
+def clear_documents() -> dict[str, int]:
+    """Remove every ingested document. Used to reset between demos."""
+    return {"removed": store.reset()}
+
+
 @app.post("/ask", response_model=AskResponse)
 def ask(request: AskRequest) -> AskResponse:
     question = request.question.strip()

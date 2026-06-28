@@ -93,9 +93,16 @@ def list_documents() -> dict[str, int]:
     return counts
 
 
-def reset() -> None:
-    """Drop everything. Handy for demos."""
+def reset() -> int:
+    """Drop everything and return how many chunks were removed. Idempotent,
+    so clearing an already empty store is fine. Handy for demos."""
     global _client
     if _client is None:
         _client = chromadb.PersistentClient(path=settings.vector_dir)
-    _client.delete_collection(name=settings.collection_name)
+    removed = _collection().count()
+    try:
+        _client.delete_collection(name=settings.collection_name)
+    except Exception:
+        # Collection did not exist. Nothing to remove.
+        return 0
+    return removed

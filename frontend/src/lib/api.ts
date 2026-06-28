@@ -78,6 +78,14 @@ export async function getDocuments(): Promise<DocumentSummary[]> {
   return res.json();
 }
 
+export async function clearDocuments(): Promise<{ removed: number }> {
+  const res = await fetch(`${API_BASE_URL}/documents`, { method: "DELETE" });
+  if (!res.ok) {
+    throw new Error(await errorDetail(res));
+  }
+  return res.json();
+}
+
 export async function ask(question: string): Promise<AskResponse> {
   const res = await fetch(`${API_BASE_URL}/ask`, {
     method: "POST",
