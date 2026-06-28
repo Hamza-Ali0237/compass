@@ -8,5 +8,10 @@ backend/.venv/
 __pycache__/
 *.pyc
 
+# Vector store and model cache (regenerated locally)
+backend/.chroma/
+.fastembed_cache/
+backend/.fastembed_cache/
+
 # OS
 .DS_Store
