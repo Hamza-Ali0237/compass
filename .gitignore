@@ -1,0 +1,12 @@
+# Environment files (never commit real secrets)
+.env
+.env.local
+.env.*.local
+
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
