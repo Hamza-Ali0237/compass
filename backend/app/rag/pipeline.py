@@ -21,20 +21,20 @@ NO_ANSWER = (
 )
 
 
-def ingest(filename: str, data: bytes) -> tuple[int, int]:
+def ingest(session_id: str, filename: str, data: bytes) -> tuple[int, int]:
     """Return (page_count, chunk_count)."""
     pages = parse(filename, data)
     chunks = chunk_pages(pages, settings.chunk_size, settings.chunk_overlap)
     if not chunks:
         return len(pages), 0
     vectors = embeddings.embed_documents([chunk.text for chunk in chunks])
-    store.add_chunks(filename, chunks, vectors)
+    store.add_chunks(session_id, filename, chunks, vectors)
     return len(pages), len(chunks)
 
 
-def answer(question: str) -> AskResponse:
+def answer(session_id: str, question: str) -> AskResponse:
     query_vector = embeddings.embed_query(question)
-    result = store.search(query_vector, settings.top_k)
+    result = store.search(session_id, query_vector, settings.top_k)
 
     # Honesty layer one: nothing cleared the similarity threshold, so we
     # do not call the model at all.

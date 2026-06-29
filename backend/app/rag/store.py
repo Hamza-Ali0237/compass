@@ -1,8 +1,13 @@
-"""Chroma vector store.
+"""Chroma vector store, isolated per session.
 
 Persists chunk text, metadata, and embeddings together in a local
 directory. We use cosine space, and because fastembed returns normalised
 vectors, cosine similarity is simply 1 minus the returned distance.
+
+Every visitor session gets its own Chroma collection, named with the
+configured prefix plus the session token. Isolation is per collection:
+each store operation takes a session id, and one session can never read
+or clear another's documents.
 """
 
 from dataclasses import dataclass
@@ -29,18 +34,31 @@ class SearchResult:
 _client: chromadb.ClientAPI | None = None
 
 
-def _collection() -> chromadb.Collection:
+def _get_client() -> chromadb.ClientAPI:
     global _client
     if _client is None:
         _client = chromadb.PersistentClient(path=settings.vector_dir)
-    return _client.get_or_create_collection(
-        name=settings.collection_name,
+    return _client
+
+
+def _collection_name(session_id: str) -> str:
+    return f"{settings.collection_prefix}{session_id}"
+
+
+def _collection(session_id: str) -> chromadb.Collection:
+    return _get_client().get_or_create_collection(
+        name=_collection_name(session_id),
         metadata={"hnsw:space": "cosine"},
     )
 
 
-def add_chunks(filename: str, chunks: list[Chunk], embeddings: list[list[float]]) -> None:
-    collection = _collection()
+def add_chunks(
+    session_id: str,
+    filename: str,
+    chunks: list[Chunk],
+    embeddings: list[list[float]],
+) -> None:
+    collection = _collection(session_id)
     ids = [f"{filename}::{chunk.index}" for chunk in chunks]
     documents = [chunk.text for chunk in chunks]
     metadatas = [
@@ -54,8 +72,8 @@ def add_chunks(filename: str, chunks: list[Chunk], embeddings: list[list[float]]
     )
 
 
-def search(query_embedding: list[float], top_k: int) -> SearchResult:
-    collection = _collection()
+def search(session_id: str, query_embedding: list[float], top_k: int) -> SearchResult:
+    collection = _collection(session_id)
     if collection.count() == 0:
         return SearchResult(matches=[])
 
@@ -80,9 +98,9 @@ def search(query_embedding: list[float], top_k: int) -> SearchResult:
     return SearchResult(matches=matches)
 
 
-def list_documents() -> dict[str, int]:
-    """Return a map of filename to chunk count for everything stored."""
-    collection = _collection()
+def list_documents(session_id: str) -> dict[str, int]:
+    """Return a map of filename to chunk count for this session's store."""
+    collection = _collection(session_id)
     if collection.count() == 0:
         return {}
     data = collection.get(include=["metadatas"])
@@ -93,16 +111,31 @@ def list_documents() -> dict[str, int]:
     return counts
 
 
-def reset() -> int:
-    """Drop everything and return how many chunks were removed. Idempotent,
-    so clearing an already empty store is fine. Handy for demos."""
-    global _client
-    if _client is None:
-        _client = chromadb.PersistentClient(path=settings.vector_dir)
-    removed = _collection().count()
+def drop_session(session_id: str) -> int:
+    """Delete a session's collection and return how many chunks it held.
+    Idempotent, so dropping an already gone session is fine. Used both by
+    the demo reset control and by the inactivity sweep."""
+    client = _get_client()
+    name = _collection_name(session_id)
     try:
-        _client.delete_collection(name=settings.collection_name)
+        removed = client.get_collection(name=name).count()
     except Exception:
-        # Collection did not exist. Nothing to remove.
+        # Collection does not exist. Nothing to remove.
+        return 0
+    try:
+        client.delete_collection(name=name)
+    except Exception:
         return 0
     return removed
+
+
+def list_sessions() -> list[str]:
+    """Return the session ids of every persisted collection. Used at
+    startup to reconcile the in-memory activity registry with what is
+    already on disk."""
+    prefix = settings.collection_prefix
+    sessions: list[str] = []
+    for collection in _get_client().list_collections():
+        if collection.name.startswith(prefix):
+            sessions.append(collection.name[len(prefix):])
+    return sessions

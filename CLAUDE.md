@@ -45,11 +45,12 @@ Done:
 - Two-layer honesty: a retrieval similarity threshold (default 0.45) short-circuits to "we don't know" without calling the model, and the grounded prompt makes the model say it does not know when the context does not cover the question. An answer that cites no source is reported as not grounded.
 - Branded UI: drop zone, question box, polished answer panel with accent citation chips that link to source cards (filename, page, match score, snippet).
 - Clear-documents control (`DELETE /documents`) to reset between demos.
+- Per-session isolation: each visitor is keyed by an opaque HttpOnly cookie token (no login) that names their own Chroma collection, so no visitor sees another's documents or answers. A background sweep clears sessions idle past a TTL (default 30 min), with a cap on concurrent sessions and startup reconcile so a restart adopts on-disk collections rather than wiping them.
 
 Open:
 
 - No automated test suite.
-- Single shared document store (no per-user or per-session isolation).
+- Abuse protection (rate limiting, file size/type/count caps, Groq usage guard) not yet built.
 - Answers are not streamed.
 - PDF parsing is text only (no tables, images, or OCR).
 

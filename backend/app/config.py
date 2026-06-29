@@ -38,7 +38,26 @@ class Settings(BaseSettings):
 
     # Where Chroma persists its data.
     vector_dir: str = "./.chroma"
-    collection_name: str = "compass"
+    # Each visitor session gets its own collection, named with this prefix
+    # plus the session token. Isolation is per collection, so one session
+    # can never see another's documents.
+    collection_prefix: str = "session_"
+
+    # Sessions. A visitor is keyed by an opaque cookie token. We clear a
+    # session's documents after this many seconds of inactivity, sweeping
+    # on a fixed interval, and cap how many sessions we hold at once.
+    session_ttl_seconds: int = 1800  # 30 minutes idle
+    session_sweep_seconds: int = 300  # sweep every 5 minutes
+    max_sessions: int = 500
+
+    # Session cookie. SameSite and Secure are environment dependent: local
+    # dev is same-site over http (lax, not secure), cross-domain prod needs
+    # SameSite=None and Secure. Max-Age keeps the token in the browser; the
+    # real data lifetime is governed by session_ttl_seconds on the server.
+    cookie_name: str = "compass_session"
+    cookie_samesite: str = "lax"
+    cookie_secure: bool = False
+    cookie_max_age_seconds: int = 86400  # 1 day
 
     # Groq API key, read from GROQ_API_KEY (the name Groq documents).
     groq_api_key: str = os.environ.get("GROQ_API_KEY", "")

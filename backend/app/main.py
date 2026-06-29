@@ -5,9 +5,13 @@ answers grounded in the source with citations. When the documents do not
 support an answer, we say so.
 """
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+import asyncio
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import sessions
 from app.config import settings
 from app.rag import pipeline, store
 from app.rag.llm import LLMNotConfigured
@@ -19,10 +23,24 @@ from app.schemas import (
     UploadResponse,
 )
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Adopt any sessions already on disk, then run the inactivity sweep
+    # for as long as the app is alive.
+    sessions.reconcile()
+    sweeper = asyncio.create_task(sessions.sweep_loop())
+    try:
+        yield
+    finally:
+        sweeper.cancel()
+
+
 app = FastAPI(
     title="Compass API",
     description="RAG document Q&A. Answers grounded in your documents, with citations.",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -41,12 +59,15 @@ def health() -> dict[str, str]:
 
 
 @app.post("/documents", response_model=UploadResponse)
-async def upload_document(file: UploadFile = File(...)) -> UploadResponse:
+async def upload_document(
+    file: UploadFile = File(...),
+    session_id: str = Depends(sessions.get_session),
+) -> UploadResponse:
     data = await file.read()
     if not data:
         raise HTTPException(status_code=400, detail="The uploaded file is empty.")
     try:
-        pages, chunks = pipeline.ingest(file.filename or "document", data)
+        pages, chunks = pipeline.ingest(session_id, file.filename or "document", data)
     except UnsupportedFileType as exc:
         raise HTTPException(status_code=415, detail=str(exc))
     if chunks == 0:
@@ -60,25 +81,32 @@ async def upload_document(file: UploadFile = File(...)) -> UploadResponse:
 
 
 @app.get("/documents", response_model=list[DocumentSummary])
-def list_documents() -> list[DocumentSummary]:
+def list_documents(
+    session_id: str = Depends(sessions.get_session),
+) -> list[DocumentSummary]:
     return [
         DocumentSummary(filename=name, chunks=count)
-        for name, count in sorted(store.list_documents().items())
+        for name, count in sorted(store.list_documents(session_id).items())
     ]
 
 
 @app.delete("/documents")
-def clear_documents() -> dict[str, int]:
-    """Remove every ingested document. Used to reset between demos."""
-    return {"removed": store.reset()}
+def clear_documents(
+    session_id: str = Depends(sessions.get_session),
+) -> dict[str, int]:
+    """Remove this session's documents. Used to reset between demos."""
+    return {"removed": store.drop_session(session_id)}
 
 
 @app.post("/ask", response_model=AskResponse)
-def ask(request: AskRequest) -> AskResponse:
+def ask(
+    request: AskRequest,
+    session_id: str = Depends(sessions.get_session),
+) -> AskResponse:
     question = request.question.strip()
     if not question:
         raise HTTPException(status_code=400, detail="The question is empty.")
     try:
-        return pipeline.answer(question)
+        return pipeline.answer(session_id, question)
     except LLMNotConfigured as exc:
         raise HTTPException(status_code=503, detail=str(exc))

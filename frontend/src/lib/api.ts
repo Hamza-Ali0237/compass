@@ -5,6 +5,11 @@
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
+// Every request carries credentials so the session cookie the backend
+// sets rides along. That cookie keys this visitor's isolated document
+// store, so each visitor only ever sees their own uploads and answers.
+const withSession: RequestInit = { credentials: "include" };
+
 export type HealthResponse = {
   status: string;
   service: string;
@@ -50,7 +55,10 @@ async function errorDetail(res: Response): Promise<string> {
 }
 
 export async function getHealth(): Promise<HealthResponse> {
-  const res = await fetch(`${API_BASE_URL}/health`, { cache: "no-store" });
+  const res = await fetch(`${API_BASE_URL}/health`, {
+    ...withSession,
+    cache: "no-store",
+  });
   if (!res.ok) {
     throw new Error(await errorDetail(res));
   }
@@ -61,6 +69,7 @@ export async function uploadDocument(file: File): Promise<UploadResponse> {
   const form = new FormData();
   form.append("file", file);
   const res = await fetch(`${API_BASE_URL}/documents`, {
+    ...withSession,
     method: "POST",
     body: form,
   });
@@ -71,7 +80,10 @@ export async function uploadDocument(file: File): Promise<UploadResponse> {
 }
 
 export async function getDocuments(): Promise<DocumentSummary[]> {
-  const res = await fetch(`${API_BASE_URL}/documents`, { cache: "no-store" });
+  const res = await fetch(`${API_BASE_URL}/documents`, {
+    ...withSession,
+    cache: "no-store",
+  });
   if (!res.ok) {
     throw new Error(await errorDetail(res));
   }
@@ -79,7 +91,10 @@ export async function getDocuments(): Promise<DocumentSummary[]> {
 }
 
 export async function clearDocuments(): Promise<{ removed: number }> {
-  const res = await fetch(`${API_BASE_URL}/documents`, { method: "DELETE" });
+  const res = await fetch(`${API_BASE_URL}/documents`, {
+    ...withSession,
+    method: "DELETE",
+  });
   if (!res.ok) {
     throw new Error(await errorDetail(res));
   }
@@ -88,6 +103,7 @@ export async function clearDocuments(): Promise<{ removed: number }> {
 
 export async function ask(question: string): Promise<AskResponse> {
   const res = await fetch(`${API_BASE_URL}/ask`, {
+    ...withSession,
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question }),

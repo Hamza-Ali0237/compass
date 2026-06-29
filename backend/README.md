@@ -83,3 +83,23 @@ fill it in. Nothing sensitive is committed.
 | `COMPASS_CHUNK_SIZE` | Chunk size in characters | `2000` |
 | `COMPASS_CHUNK_OVERLAP` | Overlap in characters | `300` |
 | `COMPASS_VECTOR_DIR` | Chroma persistence directory | `./.chroma` |
+| `COMPASS_SESSION_TTL_SECONDS` | Idle time before a session's documents are cleared | `1800` |
+| `COMPASS_SESSION_SWEEP_SECONDS` | How often the inactivity sweep runs | `300` |
+| `COMPASS_MAX_SESSIONS` | Cap on concurrent sessions (oldest idle is evicted past this) | `500` |
+| `COMPASS_COOKIE_NAME` | Session cookie name | `compass_session` |
+| `COMPASS_COOKIE_SAMESITE` | Cookie SameSite policy (`none` for cross-domain prod) | `lax` |
+| `COMPASS_COOKIE_SECURE` | Send the cookie only over HTTPS (`true` in prod) | `false` |
+| `COMPASS_COOKIE_MAX_AGE_SECONDS` | How long the browser keeps the session cookie | `86400` |
+
+### Sessions
+
+Each visitor is keyed by an opaque token in an HttpOnly cookie the backend
+sets on first contact. There is no login. That token names the visitor's
+own Chroma collection, so one visitor can never see another's documents or
+answers. A background sweep clears any session idle past the TTL, and a
+restart adopts the collections already on disk rather than wiping them.
+
+For a public deployment where the frontend and API are on different
+domains, set `COMPASS_COOKIE_SAMESITE=none` and `COMPASS_COOKIE_SECURE=true`
+(both require HTTPS), and make sure `COMPASS_CORS_ORIGINS` lists the exact
+frontend origin: credentialed requests cannot use a wildcard.
