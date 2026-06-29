@@ -9,8 +9,11 @@ documents do not support an answer, we say so.
 1. Upload a document. We parse it (PDF, TXT, Markdown), split it into
    overlapping chunks, embed each chunk locally with fastembed (BGE), and
    store the vectors and metadata in Chroma.
-2. Ask a question. We embed it, retrieve the most similar chunks, and keep
-   only those above a cosine similarity threshold.
+2. Ask a question. We embed it and pull a cosine candidate pool. If nothing
+   clears the similarity threshold we answer "we don't know" without calling
+   the model. Otherwise we fuse the cosine ranking with a BM25 ranking of the
+   same pool (Reciprocal Rank Fusion) so exact-term matches surface too, and
+   keep the fused top chunks.
 3. We send those chunks to a Groq model with instructions to answer only
    from them and cite sources inline. The answer comes back with citations.
 
@@ -78,7 +81,9 @@ fill it in. Nothing sensitive is committed.
 | `COMPASS_CORS_ORIGINS` | Origins allowed to call the API | `http://localhost:3000` |
 | `COMPASS_LLM_MODEL` | Groq model | `openai/gpt-oss-120b` |
 | `COMPASS_EMBEDDING_MODEL` | fastembed model | `BAAI/bge-small-en-v1.5` |
-| `COMPASS_TOP_K` | Chunks retrieved per question | `5` |
+| `COMPASS_TOP_K` | Fused chunks sent to the model per question | `5` |
+| `COMPASS_HYBRID_CANDIDATES` | Cosine candidate pool that BM25 reranks | `50` |
+| `COMPASS_RRF_K` | Reciprocal Rank Fusion constant | `60` |
 | `COMPASS_SCORE_THRESHOLD` | Cosine similarity floor | `0.45` |
 | `COMPASS_CHUNK_SIZE` | Chunk size in characters | `2000` |
 | `COMPASS_CHUNK_OVERLAP` | Overlap in characters | `300` |

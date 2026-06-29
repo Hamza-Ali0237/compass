@@ -24,8 +24,17 @@ class Settings(BaseSettings):
     llm_model: str = "openai/gpt-oss-120b"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
 
-    # Retrieval.
+    # Retrieval. We pull a candidate pool by cosine, fuse it with a BM25
+    # ranking over the same pool, and send the fused top_k to the model.
     top_k: int = 5
+    # Size of the cosine candidate pool that BM25 reranks and fusion draws
+    # from. For the demo's corpus sizes this covers every chunk, so it is
+    # full hybrid search; on a large store it bounds work to the nearest
+    # candidates.
+    hybrid_candidates: int = 50
+    # Reciprocal Rank Fusion constant. Larger flattens the weight of top
+    # ranks; 60 is the value from the original RRF paper.
+    rrf_k: int = 60
     # Cosine similarity floor. Below this we treat retrieval as a miss
     # and answer "we don't know" without calling the LLM. Tuned for
     # bge-small, where unrelated text floors around 0.4 and relevant

@@ -33,6 +33,7 @@ Compass: a RAG document-Q&A demo. Upload documents, ask questions, get answers g
 - LLM: Groq, default `openai/gpt-oss-120b` (free tier). We avoid `llama-3.3-70b-versatile`, which Groq is deprecating on the free tier.
 - Embeddings: fastembed running `BAAI/bge-small-en-v1.5` locally (ONNX, no PyTorch).
 - Vector store: Chroma, persisted locally, cosine space.
+- Lexical retrieval: rank_bm25 (BM25Okapi) over the cosine candidate pool, fused with the dense ranking.
 
 ## Progress
 
@@ -41,7 +42,8 @@ The demo works end to end. Keep this section current as the state changes.
 Done:
 
 - Scaffold: Next.js frontend and FastAPI backend, both running.
-- RAG pipeline: parse (PDF, TXT, Markdown), chunk, embed, store, retrieve, generate. Inline citations to the source.
+- RAG pipeline: parse (PDF, TXT, Markdown), chunk, embed, store, retrieve, generate. Inline citations to the source, with the document section named where the source has headings.
+- Hybrid retrieval: a cosine candidate pool reranked by BM25 (rank_bm25) and fused with Reciprocal Rank Fusion, so exact terms (acronyms, form numbers, section labels) surface alongside semantic matches.
 - Two-layer honesty: a retrieval similarity threshold (default 0.45) short-circuits to "we don't know" without calling the model, and the grounded prompt makes the model say it does not know when the context does not cover the question. An answer that cites no source is reported as not grounded.
 - Branded UI: drop zone, question box, polished answer panel with accent citation chips that link to source cards (filename, page, match score, snippet).
 - Clear-documents control (`DELETE /documents`) to reset between demos.

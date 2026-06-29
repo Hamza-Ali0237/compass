@@ -1,14 +1,15 @@
 """Orchestrate ingest and question answering.
 
 ingest: parse, chunk, embed, store.
-answer: embed the question, retrieve, apply the score threshold (honesty
-layer one), then generate a grounded answer with citations (layer two).
+answer: embed the question, retrieve a candidate pool, apply the score
+threshold (honesty layer one), fuse dense and lexical rankings into the
+final context, then generate a grounded answer with citations (layer two).
 """
 
 import re
 
 from app.config import settings
-from app.rag import embeddings, store
+from app.rag import embeddings, retrieval, store
 from app.rag.chunking import chunk_pages
 from app.rag.parsing import parse
 from app.rag.prompt import build_messages
@@ -34,23 +35,29 @@ def ingest(session_id: str, filename: str, data: bytes) -> tuple[int, int]:
 
 def answer(session_id: str, question: str) -> AskResponse:
     query_vector = embeddings.embed_query(question)
-    result = store.search(session_id, query_vector, settings.top_k)
+    result = store.search(session_id, query_vector, settings.hybrid_candidates)
 
-    # Honesty layer one: nothing cleared the similarity threshold, so we
-    # do not call the model at all.
-    relevant = [m for m in result.matches if m.score >= settings.score_threshold]
-    if not relevant:
+    # Honesty layer one: if nothing is even semantically close, do not call
+    # the model. The candidates come back cosine-ranked, so the first is
+    # the strongest, and cosine is our cheap relevance floor.
+    if not result.matches or result.matches[0].score < settings.score_threshold:
         return AskResponse(answer=NO_ANSWER, grounded=False, citations=[])
 
-    messages = build_messages(question, relevant)
+    # Hybrid: fuse the cosine ranking with a BM25 ranking of the same
+    # candidates, and send the fused top_k to the model.
+    sources = retrieval.fuse(
+        result.matches, question, settings.top_k, settings.rrf_k
+    )
+
+    messages = build_messages(question, sources)
     text = _normalize_citations(generate(messages))
 
     # Surface only the sources the model actually cited, in their order.
     cited_numbers = _cited_numbers(text)
     citations: list[Citation] = []
     for number in cited_numbers:
-        if 1 <= number <= len(relevant):
-            match = relevant[number - 1]
+        if 1 <= number <= len(sources):
+            match = sources[number - 1]
             citations.append(
                 Citation(
                     id=number,

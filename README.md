@@ -16,6 +16,8 @@ grounded answer with clickable citations, all in the Struoware-branded UI.
 Done:
 
 - Ingest: parse (PDF, TXT, Markdown), chunk, embed, and store
+- Hybrid retrieval: dense vectors and BM25, fused with Reciprocal Rank
+  Fusion, so meaning and exact terms both count
 - Grounded Q&A over Groq with inline citations to the source
 - Two-layer honesty: a retrieval threshold and a grounded prompt, so we
   answer "we don't know" rather than guess
@@ -95,7 +97,9 @@ documenting every variable. Nothing sensitive is committed.
 | `COMPASS_CORS_ORIGINS` | backend | Origins allowed to call the API | `http://localhost:3000` |
 | `COMPASS_LLM_MODEL` | backend | Groq model | `openai/gpt-oss-120b` |
 | `COMPASS_EMBEDDING_MODEL` | backend | fastembed model | `BAAI/bge-small-en-v1.5` |
-| `COMPASS_TOP_K` | backend | Chunks retrieved per question | `5` |
+| `COMPASS_TOP_K` | backend | Fused chunks sent to the model per question | `5` |
+| `COMPASS_HYBRID_CANDIDATES` | backend | Cosine candidate pool that BM25 reranks | `50` |
+| `COMPASS_RRF_K` | backend | Reciprocal Rank Fusion constant | `60` |
 | `COMPASS_SCORE_THRESHOLD` | backend | Cosine similarity floor for grounding | `0.45` |
 | `COMPASS_CHUNK_SIZE` | backend | Chunk size in characters | `2000` |
 | `COMPASS_CHUNK_OVERLAP` | backend | Chunk overlap in characters | `300` |
