@@ -38,8 +38,25 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    refreshDocuments();
-  }, [refreshDocuments]);
+    // Load the document list once on mount. We fetch inside the effect and
+    // set state from the async result, guarded so we never set state after
+    // unmount, rather than calling a state-setting callback synchronously.
+    let active = true;
+    (async () => {
+      try {
+        const docs = await getDocuments();
+        if (active) {
+          setDocuments(docs);
+        }
+      } catch {
+        // The document list is non-critical. If the API is down, uploading
+        // or asking will surface a clear error.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleUpload(file: File) {
     setUploadError(null);
