@@ -30,6 +30,7 @@ export type Citation = {
   id: number;
   filename: string;
   page: number | null;
+  section: string | null;
   snippet: string;
   score: number;
 };
@@ -72,6 +73,19 @@ export async function uploadDocument(file: File): Promise<UploadResponse> {
     ...withSession,
     method: "POST",
     body: form,
+  });
+  if (!res.ok) {
+    throw new Error(await errorDetail(res));
+  }
+  return res.json();
+}
+
+// Ingest the prepared sample policy set into this session, so a visitor
+// can try Compass without uploading anything.
+export async function loadSample(): Promise<UploadResponse[]> {
+  const res = await fetch(`${API_BASE_URL}/documents/sample`, {
+    ...withSession,
+    method: "POST",
   });
   if (!res.ok) {
     throw new Error(await errorDetail(res));

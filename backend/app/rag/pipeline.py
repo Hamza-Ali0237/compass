@@ -56,6 +56,7 @@ def answer(session_id: str, question: str) -> AskResponse:
                     id=number,
                     filename=match.filename,
                     page=match.page,
+                    section=match.section,
                     snippet=_snippet(match.text),
                     score=round(match.score, 4),
                 )

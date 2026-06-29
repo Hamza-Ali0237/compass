@@ -77,10 +77,15 @@ function SourceCard({
   citation: Citation;
   active: boolean;
 }) {
-  const location =
-    citation.page !== null
-      ? `${citation.filename} · p.${citation.page}`
-      : citation.filename;
+  // Build the source label from what we have: filename, then the section
+  // heading when the document had one, then a page number for PDFs.
+  const location = [
+    citation.filename,
+    citation.section,
+    citation.page !== null ? `p.${citation.page}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <li
       id={`cite-${citation.id}`}

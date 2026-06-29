@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import sessions
+from app import samples, sessions
 from app.config import settings
 from app.rag import pipeline, store
 from app.rag.llm import LLMNotConfigured
@@ -78,6 +78,21 @@ async def upload_document(
     return UploadResponse(
         filename=file.filename or "document", pages=pages, chunks=chunks
     )
+
+
+@app.post("/documents/sample", response_model=list[UploadResponse])
+def load_sample(
+    session_id: str = Depends(sessions.get_session),
+) -> list[UploadResponse]:
+    """Ingest the prepared sample documents into the caller's session, so a
+    visitor can try Compass in one click without uploading anything."""
+    results: list[UploadResponse] = []
+    for filename, data in samples.load_samples():
+        pages, chunks = pipeline.ingest(session_id, filename, data)
+        results.append(
+            UploadResponse(filename=filename, pages=pages, chunks=chunks)
+        )
+    return results
 
 
 @app.get("/documents", response_model=list[DocumentSummary])

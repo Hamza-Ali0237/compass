@@ -10,14 +10,31 @@ import {
   ask,
   clearDocuments,
   getDocuments,
+  loadSample,
   uploadDocument,
   type AskResponse,
   type DocumentSummary,
 } from "@/lib/api";
 
+// The prepared sample set, kept in step with the backend so we can tell
+// when a visitor is working with it and show questions tuned to it.
+const SAMPLE_FILENAMES = [
+  "employee-handbook.md",
+  "information-security-policy.md",
+  "onboarding-sop.md",
+];
+
+const SAMPLE_QUESTIONS = [
+  "How many vacation days do I get, and how much notice do I need for time off?",
+  "What are the password and MFA rules for a new hire?",
+  "How do I report a security incident?",
+  "Can I work from another country, and for how long?",
+];
+
 export default function Home() {
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [loadingSample, setLoadingSample] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const [confirmingClear, setConfirmingClear] = useState(false);
@@ -71,6 +88,21 @@ export default function Home() {
     }
   }
 
+  async function handleLoadSample() {
+    setUploadError(null);
+    setLoadingSample(true);
+    try {
+      await loadSample();
+      await refreshDocuments();
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : "Could not load the sample.",
+      );
+    } finally {
+      setLoadingSample(false);
+    }
+  }
+
   async function handleClear() {
     setClearing(true);
     setUploadError(null);
@@ -88,11 +120,12 @@ export default function Home() {
     }
   }
 
-  async function handleAsk() {
-    const trimmed = question.trim();
-    if (!trimmed) {
+  async function runAsk(raw: string) {
+    const trimmed = raw.trim();
+    if (!trimmed || asking) {
       return;
     }
+    setQuestion(trimmed);
     setAskError(null);
     setAsking(true);
     setResponse(null);
@@ -106,6 +139,9 @@ export default function Home() {
   }
 
   const hasDocuments = documents.length > 0;
+  const sampleLoaded = documents.some((doc) =>
+    SAMPLE_FILENAMES.includes(doc.filename),
+  );
 
   return (
     <main className="relative isolate flex-1">
@@ -120,9 +156,10 @@ export default function Home() {
           <Eyebrow>Struoware · RAG demo</Eyebrow>
           <h1 className="mt-5 font-display text-display-xl text-text">Compass</h1>
           <p className="mt-6 max-w-2xl text-lg leading-8 text-text-muted">
-            Ask questions of your documents and get answers grounded in the
-            source. Every claim links to where it came from, and when the
-            documents do not cover it, we say so.
+            Ask questions of your internal policies and procedures and get
+            answers grounded in the source. Every claim links to the exact
+            section it came from, and when the documents do not cover it, we
+            say so instead of guessing.
           </p>
         </header>
 
@@ -162,6 +199,23 @@ export default function Home() {
           </div>
 
           <DropZone onUpload={handleUpload} uploading={uploading} />
+
+          {!sampleLoaded && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <span className="text-sm text-text-subtle">
+                No documents handy? Try it with our sample policy set.
+              </span>
+              <button
+                type="button"
+                onClick={handleLoadSample}
+                disabled={loadingSample || uploading}
+                className="font-mono text-[0.6875rem] uppercase tracking-wider text-accent-bright transition-colors hover:text-text disabled:opacity-50"
+              >
+                {loadingSample ? "Loading sample" : "Load sample documents"}
+              </button>
+            </div>
+          )}
+
           {uploadError && (
             <p className="mt-2 text-sm text-danger">{uploadError}</p>
           )}
@@ -175,11 +229,32 @@ export default function Home() {
           <QuestionBox
             value={question}
             onChange={setQuestion}
-            onSubmit={handleAsk}
+            onSubmit={() => runAsk(question)}
             asking={asking}
             disabled={!hasDocuments}
           />
           {askError && <p className="mt-2 text-sm text-danger">{askError}</p>}
+
+          {sampleLoaded && (
+            <div className="mt-4">
+              <p className="mb-2 font-mono text-[0.6875rem] uppercase tracking-wider text-text-subtle">
+                Try asking
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {SAMPLE_QUESTIONS.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => runAsk(q)}
+                    disabled={asking}
+                    className="rounded-md border border-border bg-surface px-3 py-1.5 text-left text-sm text-text-muted transition-colors duration-200 ease-forge hover:border-accent-bright hover:text-text disabled:opacity-50"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
         {asking && (

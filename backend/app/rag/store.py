@@ -23,6 +23,7 @@ class Match:
     text: str
     filename: str
     page: int | None
+    section: str | None
     score: float
 
 
@@ -63,8 +64,13 @@ def add_chunks(
     documents = [chunk.text for chunk in chunks]
     metadatas = [
         # Chroma metadata values cannot be None, so we store -1 for "no
-        # page" and translate it back on read.
-        {"filename": filename, "page": chunk.page if chunk.page is not None else -1}
+        # page" and an empty string for "no section", translating both
+        # back on read.
+        {
+            "filename": filename,
+            "page": chunk.page if chunk.page is not None else -1,
+            "section": chunk.section or "",
+        }
         for chunk in chunks
     ]
     collection.add(
@@ -87,11 +93,13 @@ def search(session_id: str, query_embedding: list[float], top_k: int) -> SearchR
     distances = result["distances"][0]
     for text, meta, distance in zip(documents, metadatas, distances):
         page = meta.get("page", -1)
+        section = str(meta.get("section", ""))
         matches.append(
             Match(
                 text=text,
                 filename=str(meta.get("filename", "unknown")),
                 page=None if page == -1 else int(page),
+                section=section or None,
                 score=1.0 - float(distance),
             )
         )

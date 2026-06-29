@@ -17,6 +17,7 @@ class Citation(BaseModel):
     id: int
     filename: str
     page: int | None
+    section: str | None
     snippet: str
     score: float
 
