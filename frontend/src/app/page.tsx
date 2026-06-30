@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import AnswerPanel from "@/components/AnswerPanel";
+import { useCallback, useEffect, useRef, useState } from "react";
+import ChatThread, { type Turn } from "@/components/ChatThread";
 import DocumentList from "@/components/DocumentList";
 import DropZone from "@/components/DropZone";
 import QuestionBox from "@/components/QuestionBox";
@@ -12,7 +12,6 @@ import {
   getDocuments,
   loadSample,
   uploadDocument,
-  type AskResponse,
   type DocumentSummary,
 } from "@/lib/api";
 
@@ -42,8 +41,10 @@ export default function Home() {
 
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
-  const [askError, setAskError] = useState<string | null>(null);
-  const [response, setResponse] = useState<AskResponse | null>(null);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  // A monotonic id per turn, used to namespace each answer's citation
+  // anchors so they never collide across the thread.
+  const turnId = useRef(0);
 
   const refreshDocuments = useCallback(async () => {
     try {
@@ -109,9 +110,10 @@ export default function Home() {
     try {
       await clearDocuments();
       await refreshDocuments();
-      setResponse(null);
+      // Clearing the documents also ends the conversation: the answers
+      // referenced documents that are now gone.
+      setTurns([]);
       setQuestion("");
-      setAskError(null);
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : "Could not clear.");
     } finally {
@@ -125,14 +127,26 @@ export default function Home() {
     if (!trimmed || asking) {
       return;
     }
-    setQuestion(trimmed);
-    setAskError(null);
+    const id = `turn-${turnId.current++}`;
+    setTurns((prev) => [
+      ...prev,
+      { id, question: trimmed, response: null, error: null },
+    ]);
+    setQuestion("");
     setAsking(true);
-    setResponse(null);
     try {
-      setResponse(await ask(trimmed));
+      const response = await ask(trimmed);
+      setTurns((prev) =>
+        prev.map((turn) => (turn.id === id ? { ...turn, response } : turn)),
+      );
     } catch (err) {
-      setAskError(err instanceof Error ? err.message : "Something went wrong.");
+      const message =
+        err instanceof Error ? err.message : "Something went wrong.";
+      setTurns((prev) =>
+        prev.map((turn) =>
+          turn.id === id ? { ...turn, error: message } : turn,
+        ),
+      );
     } finally {
       setAsking(false);
     }
@@ -226,6 +240,13 @@ export default function Home() {
 
         <section className="mb-12">
           <Eyebrow className="mb-4">Ask</Eyebrow>
+
+          {turns.length > 0 && (
+            <div className="mb-6">
+              <ChatThread turns={turns} />
+            </div>
+          )}
+
           <QuestionBox
             value={question}
             onChange={setQuestion}
@@ -233,12 +254,11 @@ export default function Home() {
             asking={asking}
             disabled={!hasDocuments}
           />
-          {askError && <p className="mt-2 text-sm text-danger">{askError}</p>}
 
           {sampleLoaded && (
             <div className="mt-4">
               <p className="mb-2 font-mono text-[0.6875rem] uppercase tracking-wider text-text-subtle">
-                Try asking
+                {turns.length > 0 ? "Or try a follow-up" : "Try asking"}
               </p>
               <div className="flex flex-wrap gap-2">
                 {SAMPLE_QUESTIONS.map((q) => (
@@ -256,14 +276,6 @@ export default function Home() {
             </div>
           )}
         </section>
-
-        {asking && (
-          <p className="font-mono text-[0.6875rem] uppercase tracking-wider text-text-subtle">
-            Reading your documents and writing a grounded answer
-          </p>
-        )}
-
-        {response && !asking && <AnswerPanel response={response} />}
       </div>
     </main>
   );

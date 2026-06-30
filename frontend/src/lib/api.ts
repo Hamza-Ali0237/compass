@@ -39,6 +39,10 @@ export type AskResponse = {
   answer: string;
   grounded: boolean;
   citations: Citation[];
+  // The standalone query the backend retrieved on, set only when the
+  // history-aware rewrite changed a follow-up. Null when no rewrite was
+  // needed.
+  interpreted_question: string | null;
 };
 
 // Pull the API's error detail out of a failed response, falling back to

@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn";
 const markdownComponents = (
   onCite: (id: number) => void,
   cited: Set<number>,
+  anchorId: (id: number) => string,
 ): Components => ({
   p: ({ children }) => (
     <p className="mb-3 leading-7 text-text last:mb-0">{children}</p>
@@ -35,8 +36,11 @@ const markdownComponents = (
     </code>
   ),
   a: ({ href, children }) => {
-    // Inline citation markers were rewritten to #cite-N links upstream.
-    const match = /^#cite-(\d+)$/.exec(href ?? "");
+    // Inline citation markers were rewritten to #<prefix>-cite-N links
+    // upstream. We match the trailing -cite-N so each panel's anchors stay
+    // unique to its own turn in the thread.
+    const match =
+      href && href.startsWith("#") ? /-cite-(\d+)$/.exec(href) : null;
     if (!match) {
       return (
         <a
@@ -72,9 +76,11 @@ const markdownComponents = (
 
 function SourceCard({
   citation,
+  anchorId,
   active,
 }: {
   citation: Citation;
+  anchorId: string;
   active: boolean;
 }) {
   // Build the source label from what we have: filename, then the section
@@ -88,7 +94,7 @@ function SourceCard({
     .join(" · ");
   return (
     <li
-      id={`cite-${citation.id}`}
+      id={anchorId}
       className={cn(
         "group relative scroll-mt-24 overflow-hidden rounded-md border p-4 transition-colors duration-200 ease-forge",
         active
@@ -115,23 +121,32 @@ function SourceCard({
   );
 }
 
-export default function AnswerPanel({ response }: { response: AskResponse }) {
+export default function AnswerPanel({
+  response,
+  prefix,
+}: {
+  response: AskResponse;
+  // Unique per thread turn, so citation anchors and jump targets never
+  // collide across the multiple panels a conversation renders.
+  prefix: string;
+}) {
   const [activeId, setActiveId] = useState<number | null>(null);
 
   const citedIds = new Set(response.citations.map((c) => c.id));
+  const anchorId = (id: number) => `${prefix}-cite-${id}`;
 
   function handleCite(id: number) {
     setActiveId(id);
     document
-      .getElementById(`cite-${id}`)
+      .getElementById(anchorId(id))
       ?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   // Rewrite inline [n] markers into links our custom renderer turns into
-  // clickable citation chips.
+  // clickable citation chips, namespaced to this turn.
   const linkedAnswer = response.answer.replace(
     /\[(\d+)\]/g,
-    (_match, n) => `[${n}](#cite-${n})`,
+    (_match, n) => `[${n}](#${prefix}-cite-${n})`,
   );
 
   return (
@@ -150,7 +165,9 @@ export default function AnswerPanel({ response }: { response: AskResponse }) {
       )}
 
       <div className="text-[15px]">
-        <ReactMarkdown components={markdownComponents(handleCite, citedIds)}>
+        <ReactMarkdown
+          components={markdownComponents(handleCite, citedIds, anchorId)}
+        >
           {linkedAnswer}
         </ReactMarkdown>
       </div>
@@ -163,6 +180,7 @@ export default function AnswerPanel({ response }: { response: AskResponse }) {
               <SourceCard
                 key={citation.id}
                 citation={citation}
+                anchorId={anchorId(citation.id)}
                 active={activeId === citation.id}
               />
             ))}

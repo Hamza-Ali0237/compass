@@ -109,7 +109,9 @@ def list_documents(
 def clear_documents(
     session_id: str = Depends(sessions.get_session),
 ) -> dict[str, int]:
-    """Remove this session's documents. Used to reset between demos."""
+    """Remove this session's documents and forget its conversation. Used to
+    reset between demos, so the next visitor starts from a clean thread."""
+    sessions.clear_history(session_id)
     return {"removed": store.drop_session(session_id)}
 
 
@@ -122,6 +124,10 @@ def ask(
     if not question:
         raise HTTPException(status_code=400, detail="The question is empty.")
     try:
-        return pipeline.answer(session_id, question)
+        history = sessions.get_history(session_id)
+        response = pipeline.answer(session_id, question, history)
     except LLMNotConfigured as exc:
         raise HTTPException(status_code=503, detail=str(exc))
+    # Record the exchange so the next follow-up can be read in context.
+    sessions.append_exchange(session_id, question, response.answer)
+    return response

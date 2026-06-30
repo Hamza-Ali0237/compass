@@ -79,6 +79,12 @@ class Settings(BaseSettings):
     session_sweep_seconds: int = 300  # sweep every 5 minutes
     max_sessions: int = 500
 
+    # Conversation memory. We keep a short, session-scoped chat history so a
+    # follow-up can be rewritten into a standalone query before retrieval.
+    # Bounded to the most recent exchanges (one question and its answer
+    # each) and cleared on reset or session expiry.
+    history_max_exchanges: int = 6
+
     # Session cookie. SameSite and Secure are environment dependent: local
     # dev is same-site over http (lax, not secure), cross-domain prod needs
     # SameSite=None and Secure. Max-Age keeps the token in the browser; the

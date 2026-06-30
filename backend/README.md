@@ -9,7 +9,10 @@ documents do not support an answer, we say so.
 1. Upload a document. We parse it (PDF, TXT, Markdown), split it into
    overlapping chunks, embed each chunk locally with fastembed (BGE), and
    store the vectors and metadata in Chroma.
-2. Ask a question. We embed it and pull a cosine candidate pool. If nothing
+2. Ask a question. If the session has a chat history, we first rewrite the
+   question into a standalone query, folding in the recent conversation so a
+   follow-up is retrieved on what it actually means. We embed that query and
+   pull a cosine candidate pool. If nothing
    clears the cosine pre-gate we answer "we don't know" without calling the
    model. Otherwise we fuse the cosine ranking with a BM25 ranking of the
    same pool (Reciprocal Rank Fusion) so exact-term matches surface too,
@@ -29,6 +32,14 @@ answer "we don't know" without calling the model. If chunks clear the gate
 but do not actually contain the answer, the model is instructed to say it
 does not know, and an answer that cites no source is reported as not
 grounded.
+
+Conversation memory is session-scoped. We keep a short chat history per
+session (bounded to the most recent exchanges), held in the same registry
+that tracks session activity, so it is cleared on reset and on expiry. The
+history feeds the standalone-query rewrite only; the rewrite runs solely
+when there is history, so the first question in a session never pays for it.
+When the rewrite changes the question, the response carries the standalone
+query so the UI can show how a follow-up was read.
 
 ## Requirements
 
@@ -95,6 +106,7 @@ fill it in. Nothing sensitive is committed.
 | `COMPASS_RERANK_CANDIDATES` | Fused candidates the reranker scores | `20` |
 | `COMPASS_RERANK_THRESHOLD` | Reranker relevance floor (0 to 1) | `0.33` |
 | `COMPASS_PER_DOCUMENT_CAP` | Max chunks from one document in the context | `3` |
+| `COMPASS_HISTORY_MAX_EXCHANGES` | Recent exchanges kept per session for the rewrite | `6` |
 | `COMPASS_SCORE_THRESHOLD` | Cosine similarity floor, cheap pre-gate | `0.45` |
 | `COMPASS_CHUNK_SIZE` | Chunk size in characters | `2000` |
 | `COMPASS_CHUNK_OVERLAP` | Overlap in characters | `300` |

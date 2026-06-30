@@ -24,14 +24,16 @@ def _client() -> Groq:
     return Groq(api_key=settings.groq_api_key)
 
 
-def generate(messages: list[dict[str, str]]) -> str:
+def generate(messages: list[dict[str, str]], reasoning_effort: str = "medium") -> str:
+    # Reasoning effort is tunable per call: grounded answers want some
+    # reasoning, the query rewrite is a cheap, near-mechanical edit.
     response = _client().chat.completions.create(
         model=settings.llm_model,
         messages=messages,
         temperature=0.2,
         # GPT-OSS models reason before answering. Keep that out of the
         # content so we return a clean answer.
-        reasoning_effort="medium",
+        reasoning_effort=reasoning_effort,
         reasoning_format="hidden",
     )
     return (response.choices[0].message.content or "").strip()

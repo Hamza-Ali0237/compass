@@ -51,6 +51,7 @@ Done:
 - Branded UI: drop zone, question box, polished answer panel with accent citation chips that link to source cards (filename, page, match score, snippet).
 - Clear-documents control (`DELETE /documents`) to reset between demos.
 - Per-session isolation: each visitor is keyed by an opaque HttpOnly cookie token (no login) that names their own Chroma collection, so no visitor sees another's documents or answers. A background sweep clears sessions idle past a TTL (default 30 min), with a cap on concurrent sessions and startup reconcile so a restart adopts on-disk collections rather than wiping them.
+- Conversation memory: a session-scoped chat history (bounded to the most recent exchanges, default 6) rides the same session registry and is cleared on reset or expiry. A history-aware rewrite folds a follow-up and the recent thread into a standalone query before retrieval, so "what about contractors?" is answered as the question it means. When the rewrite changes the question, the response carries the standalone query and the UI shows it. The frontend is a chat thread.
 
 Open:
 

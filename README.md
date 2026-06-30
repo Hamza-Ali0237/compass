@@ -23,6 +23,9 @@ Done:
 - Multi-document reasoning: a per-document cap keeps one file from crowding
   out the context, and a synthesis prompt combines and compares across
   sources, citing each document the answer draws on
+- Conversation memory: a chat thread with session-scoped history, so a
+  follow-up like "what about contractors?" is rewritten into a standalone
+  query before retrieval and answered in context
 - Grounded Q&A over Groq with inline citations to the source
 - Two-layer honesty: a cheap cosine pre-gate and a reranker relevance gate
   decide before we call the model, and a grounded prompt backs them, so we
@@ -110,6 +113,7 @@ documenting every variable. Nothing sensitive is committed.
 | `COMPASS_RERANK_CANDIDATES` | backend | Fused candidates the reranker scores | `20` |
 | `COMPASS_RERANK_THRESHOLD` | backend | Reranker relevance floor for grounding (0 to 1) | `0.33` |
 | `COMPASS_PER_DOCUMENT_CAP` | backend | Max chunks from one document in the context | `3` |
+| `COMPASS_HISTORY_MAX_EXCHANGES` | backend | Recent exchanges kept per session for the rewrite | `6` |
 | `COMPASS_SCORE_THRESHOLD` | backend | Cosine similarity floor, cheap pre-gate | `0.45` |
 | `COMPASS_CHUNK_SIZE` | backend | Chunk size in characters | `2000` |
 | `COMPASS_CHUNK_OVERLAP` | backend | Chunk overlap in characters | `300` |

@@ -1,16 +1,17 @@
 """Orchestrate ingest and question answering.
 
 ingest: parse, chunk, embed, store.
-answer: embed the question, retrieve a candidate pool, apply the cosine
-floor as a cheap pre-gate, fuse dense and lexical rankings, rerank the
-fused pool with a cross-encoder, apply the rerank floor as the primary
-honesty gate, then generate a grounded answer with citations (layer two).
+answer: rewrite the question into a standalone query using the session's
+chat history, embed it, retrieve a candidate pool, apply the cosine floor
+as a cheap pre-gate, fuse dense and lexical rankings, rerank the fused pool
+with a cross-encoder, apply the rerank floor as the primary honesty gate,
+then generate a grounded answer with citations (layer two).
 """
 
 import re
 
 from app.config import settings
-from app.rag import embeddings, rerank, retrieval, store
+from app.rag import conversation, embeddings, rerank, retrieval, store
 from app.rag.chunking import chunk_pages
 from app.rag.parsing import parse
 from app.rag.prompt import build_messages
@@ -34,8 +35,18 @@ def ingest(session_id: str, filename: str, data: bytes) -> tuple[int, int]:
     return len(pages), len(chunks)
 
 
-def answer(session_id: str, question: str) -> AskResponse:
-    query_vector = embeddings.embed_query(question)
+def answer(
+    session_id: str,
+    question: str,
+    history: list[dict[str, str]] | None = None,
+) -> AskResponse:
+    # History-aware rewrite: fold a follow-up and the recent conversation
+    # into a standalone query, so retrieval and the answer both see the full
+    # intent. With no history this returns the question unchanged.
+    standalone = conversation.rewrite_query(history or [], question)
+    interpreted = _interpreted(question, standalone)
+
+    query_vector = embeddings.embed_query(standalone)
     result = store.search(session_id, query_vector, settings.hybrid_candidates)
 
     # Honesty pre-gate (cheap): if nothing is even semantically close, do
@@ -43,22 +54,28 @@ def answer(session_id: str, question: str) -> AskResponse:
     # cosine-ranked, so the first is the strongest, and cosine is our cheap
     # relevance floor.
     if not result.matches or result.matches[0].score < settings.score_threshold:
-        return AskResponse(answer=NO_ANSWER, grounded=False, citations=[])
+        return AskResponse(
+            answer=NO_ANSWER, grounded=False, citations=[],
+            interpreted_question=interpreted,
+        )
 
     # Hybrid: fuse the cosine ranking with a BM25 ranking of the same
     # candidates to get a strong pool, then let the cross-encoder read each
-    # fused candidate against the question and reorder the whole pool.
+    # fused candidate against the query and reorder the whole pool.
     fused = retrieval.fuse(
-        result.matches, question, settings.rerank_candidates, settings.rrf_k
+        result.matches, standalone, settings.rerank_candidates, settings.rrf_k
     )
-    reranked = rerank.rerank(question, fused, settings.rerank_candidates)
+    reranked = rerank.rerank(standalone, fused, settings.rerank_candidates)
 
-    # Honesty gate (primary): the cross-encoder judged the question against
-    # the actual chunk text, not an independent embedding. If even the best
+    # Honesty gate (primary): the cross-encoder judged the query against the
+    # actual chunk text, not an independent embedding. If even the best
     # match is weak, the documents do not cover the question, so we say so
     # without calling the model.
     if reranked[0][1] < settings.rerank_threshold:
-        return AskResponse(answer=NO_ANSWER, grounded=False, citations=[])
+        return AskResponse(
+            answer=NO_ANSWER, grounded=False, citations=[],
+            interpreted_question=interpreted,
+        )
 
     # Multi-document reasoning: cap how many chunks any single document can
     # take in the final context, so an answer that spans documents is not
@@ -67,7 +84,7 @@ def answer(session_id: str, question: str) -> AskResponse:
         reranked, settings.top_k, settings.per_document_cap
     )
 
-    messages = build_messages(question, sources)
+    messages = build_messages(standalone, sources)
     text = _normalize_citations(generate(messages))
 
     # Surface only the sources the model actually cited, in their order.
@@ -89,7 +106,19 @@ def answer(session_id: str, question: str) -> AskResponse:
 
     # An answer that cites nothing is the model telling us the context did
     # not cover the question. Report that honestly rather than as grounded.
-    return AskResponse(answer=text, grounded=bool(citations), citations=citations)
+    return AskResponse(
+        answer=text, grounded=bool(citations), citations=citations,
+        interpreted_question=interpreted,
+    )
+
+
+def _interpreted(question: str, standalone: str) -> str | None:
+    """The standalone query to show the user, but only when the rewrite
+    actually changed the question. Identical text means nothing to show."""
+    rewritten = standalone.strip()
+    if rewritten.lower() == question.strip().lower():
+        return None
+    return rewritten
 
 
 def _normalize_citations(text: str) -> str:

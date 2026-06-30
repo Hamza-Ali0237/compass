@@ -21,6 +21,36 @@ Rules you must follow:
 """
 
 
+REWRITE_SYSTEM_PROMPT = """You rewrite a user's follow-up question into a standalone question for a document search.
+
+Use the conversation only to resolve what the follow-up refers to: pronouns like "it" or "they", and ellipses like "what about contractors?". Produce a single question that stands on its own, changing nothing else. Do not answer it, do not add facts the user did not imply, and if the follow-up already stands on its own, return it unchanged. Output only the rewritten question, with no preamble and no quotation marks."""
+
+
+def build_rewrite_messages(
+    history: list[dict[str, str]], question: str
+) -> list[dict[str, str]]:
+    lines: list[str] = []
+    for exchange in history:
+        lines.append(f"User: {exchange['user']}")
+        answer = exchange["assistant"]
+        # The earlier questions carry most of the reference context; clip
+        # long answers so the rewrite call stays small.
+        if len(answer) > 400:
+            answer = answer[:400].rstrip() + "..."
+        lines.append(f"Assistant: {answer}")
+    conversation = "\n".join(lines)
+
+    user_content = (
+        f"Conversation so far:\n{conversation}\n\n"
+        f"Follow-up question: {question}\n\n"
+        "Rewrite the follow-up as a standalone question."
+    )
+    return [
+        {"role": "system", "content": REWRITE_SYSTEM_PROMPT},
+        {"role": "user", "content": user_content},
+    ]
+
+
 def build_messages(question: str, matches: list[Match]) -> list[dict[str, str]]:
     context_blocks = []
     for number, match in enumerate(matches, start=1):

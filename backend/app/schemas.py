@@ -28,6 +28,10 @@ class AskResponse(BaseModel):
     # we short-circuited because nothing met the score threshold.
     grounded: bool
     citations: list[Citation]
+    # The standalone query we retrieved on, set only when the history-aware
+    # rewrite changed the question. The UI shows it so a follow-up's
+    # interpretation is visible. Null when the question needed no rewrite.
+    interpreted_question: str | None = None
 
 
 class DocumentSummary(BaseModel):

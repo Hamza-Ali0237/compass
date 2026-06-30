@@ -28,6 +28,12 @@ _TOKEN_RE = re.compile(r"\A[0-9a-f]{32}\Z")
 # session_id -> last-activity timestamp (monotonic seconds).
 _last_active: dict[str, float] = {}
 
+# session_id -> recent chat exchanges, oldest first. Each exchange is the
+# user's question and the answer we gave. Bounded per session and dropped
+# whenever the session is, so history never outlives the documents it was
+# grounded in.
+_history: dict[str, list[dict[str, str]]] = {}
+
 
 def _valid(token: str | None) -> bool:
     return bool(token) and bool(_TOKEN_RE.match(token))
@@ -37,8 +43,31 @@ def touch(session_id: str) -> None:
     _last_active[session_id] = time.monotonic()
 
 
+def append_exchange(session_id: str, question: str, answer: str) -> None:
+    """Record a completed question and answer, keeping only the most recent
+    exchanges so the history stays small and the rewrite prompt cheap."""
+    exchanges = _history.setdefault(session_id, [])
+    exchanges.append({"user": question, "assistant": answer})
+    excess = len(exchanges) - settings.history_max_exchanges
+    if excess > 0:
+        del exchanges[:excess]
+
+
+def get_history(session_id: str) -> list[dict[str, str]]:
+    """Return this session's recent exchanges, oldest first. A copy, so the
+    caller cannot mutate the stored history."""
+    return list(_history.get(session_id, []))
+
+
+def clear_history(session_id: str) -> None:
+    """Forget a session's conversation without touching its documents. Used
+    by the demo reset, which clears the documents separately."""
+    _history.pop(session_id, None)
+
+
 def _drop(session_id: str) -> None:
     _last_active.pop(session_id, None)
+    _history.pop(session_id, None)
     store.drop_session(session_id)
 
 
