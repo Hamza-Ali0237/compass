@@ -1,15 +1,16 @@
 """Orchestrate ingest and question answering.
 
 ingest: parse, chunk, embed, store.
-answer: embed the question, retrieve a candidate pool, apply the score
-threshold (honesty layer one), fuse dense and lexical rankings into the
-final context, then generate a grounded answer with citations (layer two).
+answer: embed the question, retrieve a candidate pool, apply the cosine
+floor as a cheap pre-gate, fuse dense and lexical rankings, rerank the
+fused pool with a cross-encoder, apply the rerank floor as the primary
+honesty gate, then generate a grounded answer with citations (layer two).
 """
 
 import re
 
 from app.config import settings
-from app.rag import embeddings, retrieval, store
+from app.rag import embeddings, rerank, retrieval, store
 from app.rag.chunking import chunk_pages
 from app.rag.parsing import parse
 from app.rag.prompt import build_messages
@@ -37,17 +38,30 @@ def answer(session_id: str, question: str) -> AskResponse:
     query_vector = embeddings.embed_query(question)
     result = store.search(session_id, query_vector, settings.hybrid_candidates)
 
-    # Honesty layer one: if nothing is even semantically close, do not call
-    # the model. The candidates come back cosine-ranked, so the first is
-    # the strongest, and cosine is our cheap relevance floor.
+    # Honesty pre-gate (cheap): if nothing is even semantically close, do
+    # not spend the reranker or the model. The candidates come back
+    # cosine-ranked, so the first is the strongest, and cosine is our cheap
+    # relevance floor.
     if not result.matches or result.matches[0].score < settings.score_threshold:
         return AskResponse(answer=NO_ANSWER, grounded=False, citations=[])
 
     # Hybrid: fuse the cosine ranking with a BM25 ranking of the same
-    # candidates, and send the fused top_k to the model.
-    sources = retrieval.fuse(
-        result.matches, question, settings.top_k, settings.rrf_k
+    # candidates to get a strong pool, then let the cross-encoder read each
+    # fused candidate against the question and reorder. We rerank the fused
+    # top rerank_candidates and keep the top_k.
+    fused = retrieval.fuse(
+        result.matches, question, settings.rerank_candidates, settings.rrf_k
     )
+    reranked = rerank.rerank(question, fused, settings.top_k)
+
+    # Honesty gate (primary): the cross-encoder judged the question against
+    # the actual chunk text, not an independent embedding. If even the best
+    # match is weak, the documents do not cover the question, so we say so
+    # without calling the model.
+    if reranked[0][1] < settings.rerank_threshold:
+        return AskResponse(answer=NO_ANSWER, grounded=False, citations=[])
+
+    sources = [match for match, _ in reranked]
 
     messages = build_messages(question, sources)
     text = _normalize_citations(generate(messages))

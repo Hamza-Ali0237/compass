@@ -18,8 +18,11 @@ Done:
 - Ingest: parse (PDF, TXT, Markdown), chunk, embed, and store
 - Hybrid retrieval: dense vectors and BM25, fused with Reciprocal Rank
   Fusion, so meaning and exact terms both count
+- Cross-encoder reranking: a tiny Jina reranker reads each fused candidate
+  against the question and reorders them, sharpening what reaches the model
 - Grounded Q&A over Groq with inline citations to the source
-- Two-layer honesty: a retrieval threshold and a grounded prompt, so we
+- Two-layer honesty: a cheap cosine pre-gate and a reranker relevance gate
+  decide before we call the model, and a grounded prompt backs them, so we
   answer "we don't know" rather than guess
 - Branded UI: drop zone, question box, polished answer panel with citation
   chips that link to their source snippet
@@ -100,7 +103,10 @@ documenting every variable. Nothing sensitive is committed.
 | `COMPASS_TOP_K` | backend | Fused chunks sent to the model per question | `5` |
 | `COMPASS_HYBRID_CANDIDATES` | backend | Cosine candidate pool that BM25 reranks | `50` |
 | `COMPASS_RRF_K` | backend | Reciprocal Rank Fusion constant | `60` |
-| `COMPASS_SCORE_THRESHOLD` | backend | Cosine similarity floor for grounding | `0.45` |
+| `COMPASS_RERANKER_MODEL` | backend | fastembed cross-encoder for reranking | `jinaai/jina-reranker-v1-tiny-en` |
+| `COMPASS_RERANK_CANDIDATES` | backend | Fused candidates the reranker scores | `20` |
+| `COMPASS_RERANK_THRESHOLD` | backend | Reranker relevance floor for grounding (0 to 1) | `0.33` |
+| `COMPASS_SCORE_THRESHOLD` | backend | Cosine similarity floor, cheap pre-gate | `0.45` |
 | `COMPASS_CHUNK_SIZE` | backend | Chunk size in characters | `2000` |
 | `COMPASS_CHUNK_OVERLAP` | backend | Chunk overlap in characters | `300` |
 | `COMPASS_VECTOR_DIR` | backend | Chroma persistence directory | `./.chroma` |

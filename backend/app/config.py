@@ -35,10 +35,23 @@ class Settings(BaseSettings):
     # Reciprocal Rank Fusion constant. Larger flattens the weight of top
     # ranks; 60 is the value from the original RRF paper.
     rrf_k: int = 60
-    # Cosine similarity floor. Below this we treat retrieval as a miss
-    # and answer "we don't know" without calling the LLM. Tuned for
-    # bge-small, where unrelated text floors around 0.4 and relevant
-    # text sits above 0.6.
+
+    # Reranking. After hybrid fusion we rerank the fused pool with a
+    # cross-encoder, which reads each candidate against the question
+    # instead of scoring them independently. We rerank this many fused
+    # candidates and keep the top_k.
+    reranker_model: str = "jinaai/jina-reranker-v1-tiny-en"
+    rerank_candidates: int = 20
+    # Rerank relevance floor, sigmoid-normalised to [0, 1]. This is the
+    # primary honesty gate: below it we answer "we don't know" without
+    # calling the LLM. Tuned on the sample corpus, where answerable
+    # questions score above ~0.40 and off-topic ones below ~0.27.
+    rerank_threshold: float = 0.33
+
+    # Cosine similarity floor, applied before reranking as a cheap
+    # pre-gate. Below this nothing is even semantically close, so we skip
+    # both the reranker and the LLM. Tuned for bge-small, where unrelated
+    # text floors around 0.4 and relevant text sits above 0.6.
     score_threshold: float = 0.45
 
     # Chunking. Sizes are in characters.

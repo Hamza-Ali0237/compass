@@ -34,6 +34,7 @@ Compass: a RAG document-Q&A demo. Upload documents, ask questions, get answers g
 - Embeddings: fastembed running `BAAI/bge-small-en-v1.5` locally (ONNX, no PyTorch).
 - Vector store: Chroma, persisted locally, cosine space.
 - Lexical retrieval: rank_bm25 (BM25Okapi) over the cosine candidate pool, fused with the dense ranking.
+- Reranker: fastembed TextCrossEncoder running `jinaai/jina-reranker-v1-tiny-en` locally (ONNX, no PyTorch), over the fused candidates.
 
 ## Progress
 
@@ -44,7 +45,8 @@ Done:
 - Scaffold: Next.js frontend and FastAPI backend, both running.
 - RAG pipeline: parse (PDF, TXT, Markdown), chunk, embed, store, retrieve, generate. Inline citations to the source, with the document section named where the source has headings.
 - Hybrid retrieval: a cosine candidate pool reranked by BM25 (rank_bm25) and fused with Reciprocal Rank Fusion, so exact terms (acronyms, form numbers, section labels) surface alongside semantic matches.
-- Two-layer honesty: a retrieval similarity threshold (default 0.45) short-circuits to "we don't know" without calling the model, and the grounded prompt makes the model say it does not know when the context does not cover the question. An answer that cites no source is reported as not grounded.
+- Cross-encoder reranking: the fused pool is reranked by `jinaai/jina-reranker-v1-tiny-en` (fastembed TextCrossEncoder, ONNX), which reads each candidate against the question and reorders them before the top_k goes to the model.
+- Two-layer honesty: a cheap cosine pre-gate (default 0.45) short-circuits obviously unrelated questions before reranking, and the reranker's own sigmoid-normalised relevance score (default floor 0.33) is the primary gate, both answering "we don't know" without calling the model. The grounded prompt makes the model say it does not know when the context does not cover the question, and an answer that cites no source is reported as not grounded.
 - Branded UI: drop zone, question box, polished answer panel with accent citation chips that link to source cards (filename, page, match score, snippet).
 - Clear-documents control (`DELETE /documents`) to reset between demos.
 - Per-session isolation: each visitor is keyed by an opaque HttpOnly cookie token (no login) that names their own Chroma collection, so no visitor sees another's documents or answers. A background sweep clears sessions idle past a TTL (default 30 min), with a cap on concurrent sessions and startup reconcile so a restart adopts on-disk collections rather than wiping them.

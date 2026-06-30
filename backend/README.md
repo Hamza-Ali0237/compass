@@ -10,18 +10,21 @@ documents do not support an answer, we say so.
    overlapping chunks, embed each chunk locally with fastembed (BGE), and
    store the vectors and metadata in Chroma.
 2. Ask a question. We embed it and pull a cosine candidate pool. If nothing
-   clears the similarity threshold we answer "we don't know" without calling
-   the model. Otherwise we fuse the cosine ranking with a BM25 ranking of the
-   same pool (Reciprocal Rank Fusion) so exact-term matches surface too, and
-   keep the fused top chunks.
+   clears the cosine pre-gate we answer "we don't know" without calling the
+   model. Otherwise we fuse the cosine ranking with a BM25 ranking of the
+   same pool (Reciprocal Rank Fusion) so exact-term matches surface too,
+   then rerank the fused pool with a cross-encoder that reads each candidate
+   against the question, and keep the reranked top chunks.
 3. We send those chunks to a Groq model with instructions to answer only
    from them and cite sources inline. The answer comes back with citations.
 
-Honesty has two layers. If nothing clears the similarity threshold, we
-answer "we don't know" without calling the model. If chunks clear the
-threshold but do not actually contain the answer, the model is instructed
-to say it does not know, and an answer that cites no source is reported as
-not grounded.
+Honesty has two layers. A cheap cosine pre-gate stops obviously unrelated
+questions before any reranking, and the reranker's own relevance score is
+the primary gate: if even the best reranked chunk falls below the floor, we
+answer "we don't know" without calling the model. If chunks clear the gate
+but do not actually contain the answer, the model is instructed to say it
+does not know, and an answer that cites no source is reported as not
+grounded.
 
 ## Requirements
 
@@ -84,7 +87,10 @@ fill it in. Nothing sensitive is committed.
 | `COMPASS_TOP_K` | Fused chunks sent to the model per question | `5` |
 | `COMPASS_HYBRID_CANDIDATES` | Cosine candidate pool that BM25 reranks | `50` |
 | `COMPASS_RRF_K` | Reciprocal Rank Fusion constant | `60` |
-| `COMPASS_SCORE_THRESHOLD` | Cosine similarity floor | `0.45` |
+| `COMPASS_RERANKER_MODEL` | fastembed cross-encoder for reranking | `jinaai/jina-reranker-v1-tiny-en` |
+| `COMPASS_RERANK_CANDIDATES` | Fused candidates the reranker scores | `20` |
+| `COMPASS_RERANK_THRESHOLD` | Reranker relevance floor (0 to 1) | `0.33` |
+| `COMPASS_SCORE_THRESHOLD` | Cosine similarity floor, cheap pre-gate | `0.45` |
 | `COMPASS_CHUNK_SIZE` | Chunk size in characters | `2000` |
 | `COMPASS_CHUNK_OVERLAP` | Overlap in characters | `300` |
 | `COMPASS_VECTOR_DIR` | Chroma persistence directory | `./.chroma` |
