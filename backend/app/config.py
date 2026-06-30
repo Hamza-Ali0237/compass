@@ -42,6 +42,13 @@ class Settings(BaseSettings):
     # candidates and keep the top_k.
     reranker_model: str = "jinaai/jina-reranker-v1-tiny-en"
     rerank_candidates: int = 20
+    # Per-document cap on the final top_k, so an answer that spans several
+    # documents is not crowded out by one dominant document. We take the
+    # reranked chunks best first, allowing at most this many from any single
+    # file, then backfill from the rest if the cap leaves us short (a
+    # single-document question is unaffected). Below top_k so at least two
+    # documents can share the context.
+    per_document_cap: int = 3
     # Rerank relevance floor, sigmoid-normalised to [0, 1]. This is the
     # primary honesty gate: below it we answer "we don't know" without
     # calling the LLM. Tuned on the sample corpus, where answerable

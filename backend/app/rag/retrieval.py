@@ -53,3 +53,34 @@ def fuse(candidates: list[Match], question: str, top_k: int, rrf_k: int) -> list
     # Highest fused score first; the original index breaks ties stably.
     fused.sort(key=lambda item: (-item[0], item[1]))
     return [match for _, _, match in fused[:top_k]]
+
+
+def select_diverse(
+    ranked: list[tuple[Match, float]], top_k: int, per_document_cap: int
+) -> list[Match]:
+    """Pick top_k from a rerank-ordered pool while limiting how many chunks
+    come from any single document, so an answer that spans documents is not
+    crowded out by one. We walk the pool best first, taking a chunk only
+    while its document is under the cap; chunks held back by the cap are
+    backfilled, best first, if the cap leaves us short of top_k (so a
+    single-document question is unaffected). The returned chunks keep
+    descending rerank order, so the strongest is always first."""
+    selected: list[tuple[Match, float]] = []
+    deferred: list[tuple[Match, float]] = []
+    counts: dict[str, int] = {}
+    for match, score in ranked:
+        if len(selected) >= top_k:
+            break
+        if counts.get(match.filename, 0) < per_document_cap:
+            selected.append((match, score))
+            counts[match.filename] = counts.get(match.filename, 0) + 1
+        else:
+            deferred.append((match, score))
+
+    for pair in deferred:
+        if len(selected) >= top_k:
+            break
+        selected.append(pair)
+
+    selected.sort(key=lambda pair: pair[1], reverse=True)
+    return [match for match, _ in selected]

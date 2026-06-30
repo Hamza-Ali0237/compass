@@ -14,9 +14,13 @@ documents do not support an answer, we say so.
    model. Otherwise we fuse the cosine ranking with a BM25 ranking of the
    same pool (Reciprocal Rank Fusion) so exact-term matches surface too,
    then rerank the fused pool with a cross-encoder that reads each candidate
-   against the question, and keep the reranked top chunks.
+   against the question. From the reranked pool we pick the top chunks while
+   capping how many come from any single document, so an answer that spans
+   documents is not crowded out by one.
 3. We send those chunks to a Groq model with instructions to answer only
-   from them and cite sources inline. The answer comes back with citations.
+   from them, combine and compare across documents when the answer spans
+   more than one, and cite each source inline. The answer comes back with
+   citations.
 
 Honesty has two layers. A cheap cosine pre-gate stops obviously unrelated
 questions before any reranking, and the reranker's own relevance score is
@@ -90,6 +94,7 @@ fill it in. Nothing sensitive is committed.
 | `COMPASS_RERANKER_MODEL` | fastembed cross-encoder for reranking | `jinaai/jina-reranker-v1-tiny-en` |
 | `COMPASS_RERANK_CANDIDATES` | Fused candidates the reranker scores | `20` |
 | `COMPASS_RERANK_THRESHOLD` | Reranker relevance floor (0 to 1) | `0.33` |
+| `COMPASS_PER_DOCUMENT_CAP` | Max chunks from one document in the context | `3` |
 | `COMPASS_SCORE_THRESHOLD` | Cosine similarity floor, cheap pre-gate | `0.45` |
 | `COMPASS_CHUNK_SIZE` | Chunk size in characters | `2000` |
 | `COMPASS_CHUNK_OVERLAP` | Overlap in characters | `300` |

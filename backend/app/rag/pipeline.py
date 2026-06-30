@@ -47,12 +47,11 @@ def answer(session_id: str, question: str) -> AskResponse:
 
     # Hybrid: fuse the cosine ranking with a BM25 ranking of the same
     # candidates to get a strong pool, then let the cross-encoder read each
-    # fused candidate against the question and reorder. We rerank the fused
-    # top rerank_candidates and keep the top_k.
+    # fused candidate against the question and reorder the whole pool.
     fused = retrieval.fuse(
         result.matches, question, settings.rerank_candidates, settings.rrf_k
     )
-    reranked = rerank.rerank(question, fused, settings.top_k)
+    reranked = rerank.rerank(question, fused, settings.rerank_candidates)
 
     # Honesty gate (primary): the cross-encoder judged the question against
     # the actual chunk text, not an independent embedding. If even the best
@@ -61,7 +60,12 @@ def answer(session_id: str, question: str) -> AskResponse:
     if reranked[0][1] < settings.rerank_threshold:
         return AskResponse(answer=NO_ANSWER, grounded=False, citations=[])
 
-    sources = [match for match, _ in reranked]
+    # Multi-document reasoning: cap how many chunks any single document can
+    # take in the final context, so an answer that spans documents is not
+    # crowded out by one. The synthesis prompt then combines them.
+    sources = retrieval.select_diverse(
+        reranked, settings.top_k, settings.per_document_cap
+    )
 
     messages = build_messages(question, sources)
     text = _normalize_citations(generate(messages))
