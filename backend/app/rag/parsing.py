@@ -16,6 +16,12 @@ class UnsupportedFileType(Exception):
     pass
 
 
+def is_supported(filename: str) -> bool:
+    """Whether we can parse this filename, by extension. Checked before a
+    file is read so an unsupported upload is rejected up front."""
+    return filename.lower().endswith(tuple(SUPPORTED_EXTENSIONS))
+
+
 def parse(filename: str, data: bytes) -> list[tuple[int | None, str]]:
     lower = filename.lower()
     if lower.endswith(".pdf"):

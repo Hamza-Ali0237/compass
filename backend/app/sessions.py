@@ -17,6 +17,7 @@ import uuid
 
 from fastapi import Request, Response
 
+from app import limits
 from app.config import settings
 from app.rag import store
 
@@ -68,6 +69,7 @@ def clear_history(session_id: str) -> None:
 def _drop(session_id: str) -> None:
     _last_active.pop(session_id, None)
     _history.pop(session_id, None)
+    limits.forget(session_id)
     store.drop_session(session_id)
 
 

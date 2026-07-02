@@ -33,6 +33,9 @@ Done:
 - Branded UI: drop zone, question box, polished answer panel with citation
   chips that link to their source snippet
 - Clear-documents control to reset between demos
+- Abuse protection for the public demo: per-session upload and ask rate
+  limits, file size, type, and per-session document caps, a question length
+  cap, and a global ask ceiling that bounds total Groq usage
 
 Open:
 
@@ -118,6 +121,12 @@ documenting every variable. Nothing sensitive is committed.
 | `COMPASS_CHUNK_SIZE` | backend | Chunk size in characters | `2000` |
 | `COMPASS_CHUNK_OVERLAP` | backend | Chunk overlap in characters | `300` |
 | `COMPASS_VECTOR_DIR` | backend | Chroma persistence directory | `./.chroma` |
+| `COMPASS_MAX_UPLOAD_MB` | backend | Largest file accepted per upload | `5` |
+| `COMPASS_MAX_DOCUMENTS_PER_SESSION` | backend | Documents one session may hold | `5` |
+| `COMPASS_UPLOAD_RATE_MAX` | backend | Uploads allowed per session per minute | `20` |
+| `COMPASS_MAX_QUESTION_CHARS` | backend | Longest question accepted | `2000` |
+| `COMPASS_ASK_RATE_MAX` | backend | Questions allowed per session per minute | `10` |
+| `COMPASS_GLOBAL_ASK_RATE_MAX` | backend | Questions across all sessions per minute (Groq ceiling) | `45` |
 | `NEXT_PUBLIC_API_BASE_URL` | frontend | Base URL of the Compass API | `http://localhost:8000` |
 
 ## API

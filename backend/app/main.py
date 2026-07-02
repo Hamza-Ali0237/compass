@@ -6,14 +6,15 @@ support an answer, we say so.
 """
 
 import asyncio
+import math
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import samples, sessions
+from app import limits, samples, sessions
 from app.config import settings
-from app.rag import pipeline, store
+from app.rag import parsing, pipeline, store
 from app.rag.llm import LLMNotConfigured
 from app.rag.parsing import UnsupportedFileType
 from app.schemas import (
@@ -52,6 +53,58 @@ app.add_middleware(
 )
 
 
+# --- Abuse protection ---------------------------------------------------
+# Compass is a public demo with no login. These guards bound what one
+# session can do and cap total Groq usage. Limits live in app.config, the
+# counters in app.limits.
+
+
+def _too_many(retry_after: float, detail: str) -> None:
+    """Raise a 429 with a Retry-After header the client can honour."""
+    raise HTTPException(
+        status_code=429,
+        detail=detail,
+        headers={"Retry-After": str(int(math.ceil(retry_after)))},
+    )
+
+
+def _enforce_upload_limits(session_id: str, filename: str | None) -> None:
+    """Rate, type, and document-count checks shared by the upload and sample
+    endpoints. Runs before the file is read or ingested."""
+    retry = limits.check_upload(session_id)
+    if retry is not None:
+        _too_many(
+            retry, "You are uploading too quickly. Please wait a moment."
+        )
+    if filename is not None and not parsing.is_supported(filename):
+        raise HTTPException(
+            status_code=415,
+            detail="We support PDF, TXT, and Markdown files.",
+        )
+    if len(store.list_documents(session_id)) >= settings.max_documents_per_session:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"This session is at its limit of "
+                f"{settings.max_documents_per_session} documents. Clear some "
+                f"to upload more."
+            ),
+        )
+
+
+async def _read_within_limit(file: UploadFile) -> bytes:
+    """Read the upload but no further than the size cap, so an oversized (or
+    dishonestly sized) file can never be pulled fully into memory."""
+    limit = settings.max_upload_bytes
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Files must be {settings.max_upload_mb:g} MB or smaller.",
+        )
+    return data
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     """Liveness probe. Confirms the API is up."""
@@ -63,7 +116,8 @@ async def upload_document(
     file: UploadFile = File(...),
     session_id: str = Depends(sessions.get_session),
 ) -> UploadResponse:
-    data = await file.read()
+    _enforce_upload_limits(session_id, file.filename)
+    data = await _read_within_limit(file)
     if not data:
         raise HTTPException(status_code=400, detail="The uploaded file is empty.")
     try:
@@ -86,8 +140,24 @@ def load_sample(
 ) -> list[UploadResponse]:
     """Ingest the prepared sample documents into the caller's session, so a
     visitor can try Compass in one click without uploading anything."""
+    retry = limits.check_upload(session_id)
+    if retry is not None:
+        _too_many(
+            retry, "You are uploading too quickly. Please wait a moment."
+        )
+    documents = samples.load_samples()
+    existing = len(store.list_documents(session_id))
+    if existing + len(documents) > settings.max_documents_per_session:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"The sample set needs room for {len(documents)} documents "
+                f"and this session is near its limit of "
+                f"{settings.max_documents_per_session}. Clear documents first."
+            ),
+        )
     results: list[UploadResponse] = []
-    for filename, data in samples.load_samples():
+    for filename, data in documents:
         pages, chunks = pipeline.ingest(session_id, filename, data)
         results.append(
             UploadResponse(filename=filename, pages=pages, chunks=chunks)
@@ -123,6 +193,26 @@ def ask(
     question = request.question.strip()
     if not question:
         raise HTTPException(status_code=400, detail="The question is empty.")
+    if len(question) > settings.max_question_chars:
+        raise HTTPException(
+            status_code=413,
+            detail=(
+                f"Questions must be {settings.max_question_chars} characters "
+                f"or fewer."
+            ),
+        )
+    # Per-session pace first, so one visitor cannot spend the shared budget,
+    # then the global ceiling that caps Groq usage across all sessions.
+    retry = limits.check_ask_session(session_id)
+    if retry is not None:
+        _too_many(
+            retry, "You are asking questions too quickly. Please wait a moment."
+        )
+    retry = limits.check_global_ask()
+    if retry is not None:
+        _too_many(
+            retry, "Compass is busy right now. Please try again in a moment."
+        )
     try:
         history = sessions.get_history(session_id)
         response = pipeline.answer(session_id, question, history)

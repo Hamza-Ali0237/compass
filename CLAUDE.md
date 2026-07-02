@@ -53,10 +53,11 @@ Done:
 - Per-session isolation: each visitor is keyed by an opaque HttpOnly cookie token (no login) that names their own Chroma collection, so no visitor sees another's documents or answers. A background sweep clears sessions idle past a TTL (default 30 min), with a cap on concurrent sessions and startup reconcile so a restart adopts on-disk collections rather than wiping them.
 - Conversation memory: a session-scoped chat history (bounded to the most recent exchanges, default 6) rides the same session registry and is cleared on reset or expiry. A history-aware rewrite folds a follow-up and the recent thread into a standalone query before retrieval, so "what about contractors?" is answered as the question it means. When the rewrite changes the question, the response carries the standalone query and the UI shows it. The frontend is a chat thread.
 
+- Abuse protection for the public demo: in-memory sliding-window limits (app/limits.py) enforced in the route layer. Per-session upload rate (default 20/min) and ask rate (default 10/min); per-file size cap (default 5 MB, the file is never read past the cap); type check (PDF, TXT, Markdown) before the read; per-session document cap (default 5); question length cap (default 2000 chars); and a process-wide ask ceiling (default 45/min) that bounds total Groq usage and cannot be bypassed by rotating cookies. Rate rejections return 429 with Retry-After. Per-session limiter state is dropped with the session. All limits are COMPASS_ env vars, documented in the READMEs and .env.example.
+
 Open:
 
 - No automated test suite.
-- Abuse protection (rate limiting, file size/type/count caps, Groq usage guard) not yet built.
 - Answers are not streamed.
 - PDF parsing is text only (no tables, images, or OCR).
 

@@ -79,6 +79,24 @@ class Settings(BaseSettings):
     session_sweep_seconds: int = 300  # sweep every 5 minutes
     max_sessions: int = 500
 
+    # Abuse protection. Compass is a public demo with no login, so we bound
+    # what any one session can do and cap total question volume across all
+    # sessions. Enforced in app.limits with in-memory sliding windows (a
+    # single-process demo). An upload over the size limit is rejected before
+    # it is fully read; questions over the char limit before the model is
+    # called. Note that one question can cost up to two Groq calls (the
+    # answer, plus a query rewrite when the session has history), so the
+    # global ceiling is set on questions, not raw model calls.
+    max_upload_mb: float = 5.0
+    max_documents_per_session: int = 5
+    upload_rate_max: int = 20
+    upload_rate_window_seconds: int = 60
+    max_question_chars: int = 2000
+    ask_rate_max: int = 10
+    ask_rate_window_seconds: int = 60
+    global_ask_rate_max: int = 45
+    global_ask_window_seconds: int = 60
+
     # Conversation memory. We keep a short, session-scoped chat history so a
     # follow-up can be rewritten into a standalone query before retrieval.
     # Bounded to the most recent exchanges (one question and its answer
@@ -96,6 +114,10 @@ class Settings(BaseSettings):
 
     # Groq API key, read from GROQ_API_KEY (the name Groq documents).
     groq_api_key: str = os.environ.get("GROQ_API_KEY", "")
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return int(self.max_upload_mb * 1024 * 1024)
 
     @property
     def cors_origin_list(self) -> list[str]:

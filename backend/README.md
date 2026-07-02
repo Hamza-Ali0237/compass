@@ -114,6 +114,15 @@ fill it in. Nothing sensitive is committed.
 | `COMPASS_SESSION_TTL_SECONDS` | Idle time before a session's documents are cleared | `1800` |
 | `COMPASS_SESSION_SWEEP_SECONDS` | How often the inactivity sweep runs | `300` |
 | `COMPASS_MAX_SESSIONS` | Cap on concurrent sessions (oldest idle is evicted past this) | `500` |
+| `COMPASS_MAX_UPLOAD_MB` | Largest file accepted per upload | `5` |
+| `COMPASS_MAX_DOCUMENTS_PER_SESSION` | Documents one session may hold | `5` |
+| `COMPASS_UPLOAD_RATE_MAX` | Uploads allowed per session per window | `20` |
+| `COMPASS_UPLOAD_RATE_WINDOW_SECONDS` | Upload rate window | `60` |
+| `COMPASS_MAX_QUESTION_CHARS` | Longest question accepted | `2000` |
+| `COMPASS_ASK_RATE_MAX` | Questions allowed per session per window | `10` |
+| `COMPASS_ASK_RATE_WINDOW_SECONDS` | Per-session ask rate window | `60` |
+| `COMPASS_GLOBAL_ASK_RATE_MAX` | Questions allowed across all sessions per window (Groq ceiling) | `45` |
+| `COMPASS_GLOBAL_ASK_WINDOW_SECONDS` | Global ask window | `60` |
 | `COMPASS_COOKIE_NAME` | Session cookie name | `compass_session` |
 | `COMPASS_COOKIE_SAMESITE` | Cookie SameSite policy (`none` for cross-domain prod) | `lax` |
 | `COMPASS_COOKIE_SECURE` | Send the cookie only over HTTPS (`true` in prod) | `false` |
@@ -131,3 +140,26 @@ For a public deployment where the frontend and API are on different
 domains, set `COMPASS_COOKIE_SAMESITE=none` and `COMPASS_COOKIE_SECURE=true`
 (both require HTTPS), and make sure `COMPASS_CORS_ORIGINS` lists the exact
 frontend origin: credentialed requests cannot use a wildcard.
+
+### Abuse protection
+
+Compass runs as a public demo with no login, so a few guards keep any one
+visitor, or the endpoint as a whole, from running up unbounded work or Groq
+cost. They are enforced in `app/limits.py` with in-memory sliding windows
+(the demo is a single process) and return `429` with a `Retry-After` header
+when a rate is exceeded.
+
+- Uploads are capped by size (`413` over the limit, and the file is never
+  read past the cap), by type (`415` for anything but PDF, TXT, and
+  Markdown, checked before the read), by how many documents a session may
+  hold (`409` at the cap), and by an upload rate per session.
+- Questions are capped in length (`413`) and by an ask rate per session.
+- A process-wide ask ceiling (`COMPASS_GLOBAL_ASK_RATE_MAX`) caps total
+  question volume across every session. It is the hard limit on Groq usage:
+  once tripped, `/ask` returns `429` before any model call, so cookie
+  rotation cannot get past it. One question can cost up to two Groq calls
+  (the answer, plus a rewrite when the session has history), so the ceiling
+  is deliberately set on questions rather than raw model calls.
+
+Per-session limiter state is dropped when a session is cleared or swept, so
+it never outlives the session it belongs to.
