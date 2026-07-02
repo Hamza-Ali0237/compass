@@ -6,17 +6,21 @@ support an answer, we say so.
 """
 
 import asyncio
+import logging
 import math
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app import limits, samples, sessions
 from app.config import settings
-from app.rag import parsing, pipeline, store
+from app.rag import embeddings, parsing, pipeline, rerank, store
 from app.rag.llm import LLMNotConfigured
 from app.rag.parsing import UnsupportedFileType
+from app.rag.store import Match
 from app.schemas import (
     AskRequest,
     AskResponse,
@@ -24,11 +28,29 @@ from app.schemas import (
     UploadResponse,
 )
 
+logger = logging.getLogger(__name__)
+
+
+def _warm_models() -> None:
+    """Load the embedder and reranker into memory before serving traffic, so
+    the first visitor does not pay the several-second lazy load. Weights are
+    baked into the image, so this touches disk, not the network. A failure
+    here is not fatal: we log it and fall back to lazy loading on first use."""
+    try:
+        embeddings.embed_query("warm up")
+        # rerank returns early on an empty list, so pass one dummy candidate
+        # to actually build and run the cross-encoder session.
+        warm = Match(text="warm up", filename="warmup", page=None, section=None, score=1.0)
+        rerank.rerank("warm up", [warm], settings.rerank_candidates)
+    except Exception:
+        logger.exception("Model warm-up failed; falling back to lazy load.")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Adopt any sessions already on disk, then run the inactivity sweep
-    # for as long as the app is alive.
+    # Load the models up front, adopt any sessions already on disk, then run
+    # the inactivity sweep for as long as the app is alive.
+    await asyncio.to_thread(_warm_models)
     sessions.reconcile()
     sweeper = asyncio.create_task(sessions.sweep_loop())
     try:
@@ -221,3 +243,21 @@ def ask(
     # Record the exchange so the next follow-up can be read in context.
     sessions.append_exchange(session_id, question, response.answer)
     return response
+
+
+# --- Frontend ------------------------------------------------------------
+# In the single-container deployment the built Next.js static export is
+# served from the same origin as the API, so the session cookie is
+# first-party and there is no cross-domain CORS. This mount is registered
+# last, after every API route, so it only ever serves what the API does not
+# claim (the HTML, the _next assets, fonts). It is skipped when the build is
+# absent, so a backend-only local run is unaffected.
+_frontend_dist = Path(settings.frontend_dist)
+if _frontend_dist.is_dir():
+    app.mount(
+        "/", StaticFiles(directory=_frontend_dist, html=True), name="frontend"
+    )
+else:
+    logger.info(
+        "Frontend build not found at %s; serving API only.", _frontend_dist
+    )

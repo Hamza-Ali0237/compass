@@ -1,0 +1,18 @@
+# Dependencies and build artifacts (reinstalled/rebuilt in the image)
+**/node_modules
+**/.next
+frontend/out
+**/__pycache__
+**/*.pyc
+backend/.venv
+
+# Local data and secrets: never copy these into the image
+backend/.chroma
+backend/.env
+**/.env.local
+
+# VCS and OS cruft
+.git
+.gitignore
+.DS_Store
+**/.DS_Store

@@ -65,6 +65,11 @@ class Settings(BaseSettings):
     chunk_size: int = 2000
     chunk_overlap: int = 300
 
+    # Built Next.js static export to serve from the API's own origin in the
+    # single-container deployment. When the directory is absent (local
+    # backend-only runs) the API serves without a frontend.
+    frontend_dist: str = "./frontend_dist"
+
     # Where Chroma persists its data.
     vector_dir: str = "./.chroma"
     # Each visitor session gets its own collection, named with this prefix

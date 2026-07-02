@@ -111,6 +111,7 @@ fill it in. Nothing sensitive is committed.
 | `COMPASS_CHUNK_SIZE` | Chunk size in characters | `2000` |
 | `COMPASS_CHUNK_OVERLAP` | Overlap in characters | `300` |
 | `COMPASS_VECTOR_DIR` | Chroma persistence directory | `./.chroma` |
+| `COMPASS_FRONTEND_DIST` | Built frontend served from the API origin (single-container deploy); ignored when absent | `./frontend_dist` |
 | `COMPASS_SESSION_TTL_SECONDS` | Idle time before a session's documents are cleared | `1800` |
 | `COMPASS_SESSION_SWEEP_SECONDS` | How often the inactivity sweep runs | `300` |
 | `COMPASS_MAX_SESSIONS` | Cap on concurrent sessions (oldest idle is evicted past this) | `500` |

@@ -1,8 +1,22 @@
+---
+title: Compass
+emoji: 🧭
+colorFrom: indigo
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Compass
 
 A RAG document Q&A app. Upload documents, ask questions, and get answers
 grounded in the source with citations. When the documents do not support an
 answer, we say so.
+
+Live as a Hugging Face Space (Docker SDK): a single container where the
+FastAPI backend serves both the API and the built Next.js frontend from one
+origin. See [Deployment](#deployment).
 
 Compass is a focused demo, not a full product: no auth, no multi-user, one
 clean flow. The defensible features are the point: grounded answers,
@@ -138,3 +152,36 @@ documenting every variable. Nothing sensitive is committed.
 | `GET` | `/documents` | List ingested documents and chunk counts |
 | `DELETE` | `/documents` | Clear all documents (reset) |
 | `POST` | `/ask` | Ask a question, get a grounded answer with citations |
+
+## Deployment
+
+Compass ships as a single Docker image on Hugging Face Spaces. A multi-stage
+`Dockerfile` builds the Next.js frontend to a static export, then a Python
+stage runs FastAPI, which serves both the API and that static build from one
+origin. Because the frontend and API share an origin, the session cookie is
+first-party (`SameSite=Lax`, `Secure`) and there is no cross-domain CORS.
+
+Key points:
+
+- The frontend is built with an empty `NEXT_PUBLIC_API_BASE_URL`, so the
+  browser calls the API on its own origin (relative paths).
+- Model weights (the BGE embedder and the Jina reranker) are baked into the
+  image at build time and cached at `FASTEMBED_CACHE_PATH`, so the running
+  container never downloads them. They are also warmed at startup, so the
+  first visitor does not wait for a lazy load.
+- The container listens on port 7860 (the Spaces default, declared as
+  `app_port` in this README's metadata) and runs a single uvicorn worker.
+  Never scale past one worker or instance: the abuse limits, the global Groq
+  ceiling, and the session registry are per-process in-memory.
+- Link visitors to the direct Space URL (`https://<user>-<space>.hf.space`),
+  not the embedded iframe preview, where a third-party context would drop the
+  `SameSite=Lax` cookie.
+
+### Space setup
+
+1. Create a new Space, SDK **Docker**, hardware CPU basic (free).
+2. In the Space settings, add a **secret** `GROQ_API_KEY`, and variables
+   `COMPASS_COOKIE_SECURE=true`, `COMPASS_COOKIE_SAMESITE=lax`, and
+   `COMPASS_CORS_ORIGINS=https://<user>-<space>.hf.space`.
+3. Add the Space as a git remote and push this repository. Hugging Face
+   builds the `Dockerfile` and starts the container.
