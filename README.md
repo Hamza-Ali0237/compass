@@ -4,21 +4,10 @@ emoji: 🌍
 colorFrom: gray
 colorTo: green
 sdk: docker
+app_port: 7860
 pinned: false
 license: apache-2.0
 short_description: Ask your documents in plain language and get answers.
----
-
-Check out the configuration reference at https://huggingface.co/docs/hub/spaces-config-reference
-
----
-title: Compass
-emoji: 🧭
-colorFrom: indigo
-colorTo: blue
-sdk: docker
-app_port: 7860
-pinned: false
 ---
 
 # Compass
