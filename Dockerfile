@@ -9,7 +9,10 @@ FROM node:20-slim AS frontend
 
 WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci
+# npm install, not npm ci: the lock file is generated on macOS and omits the
+# Linux-only optional dependencies (@emnapi, swc, sharp) this build needs, so
+# we let npm resolve platform packages for the build environment.
+RUN npm install
 
 COPY frontend/ ./
 # NEXT_PUBLIC_* is inlined at build time. An empty base URL makes the client
