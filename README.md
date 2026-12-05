@@ -44,6 +44,9 @@ The exact steps and questions are in [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md
 ## At a glance
 
 <!-- GLANCE:BEGIN -->
+- **Answers point to their source.** On 41 held-out questions (from a set of 82), 24/25 (96%, 80-99%) answerable questions were answered with a citation, and 6/7 (86%, 49-97%) multi-document answers cited every document they needed.
+- **It says so when the documents do not cover a question.** 15/16 (94%, 72-99%) unsupported held-out questions were declined: 2 by the retrieval gate and 13 by the model. In-domain near-misses were the hard case: 12/13 (92%, 67-99%) were declined by the model on its own.
+- **Hybrid search with a reranker finds the right passage.** The labelled evidence was in the top 5 for 23/25 (92%, 75-98%) held-out questions, against 20/25 (80%, 61-91%) for dense search alone.
 <!-- GLANCE:END -->
 
 ## How it works
@@ -69,6 +72,46 @@ plain-language tour of the code is in [`WALKTHROUGH.md`](WALKTHROUGH.md).
 ## Results
 
 <!-- RESULTS:BEGIN -->
+All figures are from the held-out half of 82 labelled questions (25 answerable, 16 unanswerable), over five public documents (300 chunks). Settings were chosen on the other half. Rates are count/total with a 95% Wilson interval.
+
+### Retrieval: does the right passage come back?
+
+| Method | Recall@5 | MRR | Multi-document: every document in top 5 |
+| --- | --- | --- | --- |
+| Dense only (cosine) | 20/25 (80%, 61-91%) | 0.593 | 1/7 (14%, 3-51%) |
+| BM25 only (whole corpus) | 20/25 (80%, 61-91%) | 0.725 | 3/7 (43%, 16-75%) |
+| Hybrid (dense + BM25, RRF) | 22/25 (88%, 70-96%) | 0.734 | 2/7 (29%, 8-64%) |
+| Hybrid + reranker | 23/25 (92%, 75-98%) | 0.733 | 1/7 (14%, 3-51%) |
+| Hybrid + reranker + cap 2, top 8 (what the model sees) | 23/25 (92%, 75-98%) | 0.729 | 1/7 (14%, 3-51%) |
+
+### Honest refusals: gate and model, original and corrected metric
+
+Held-out. "Original" counts an answer as grounded whenever it cites a source. "Corrected" also treats an answer that opens with an explicit refusal ("I do not know ...") as a refusal. The correction was made after we saw the answers; see `DECISIONS.md`.
+
+| Metric | Original | Corrected |
+| --- | --- | --- |
+| Unsupported questions declined | 12/16 (75%, 51-90%) | 15/16 (94%, 72-99%) |
+| ...declined by the retrieval gate | 2/16 (12%, 3-36%) | 2/16 (12%, 3-36%) |
+| ...declined by the model | 10/16 (62%, 39-82%) | 13/16 (81%, 57-93%) |
+| In-domain near-misses declined by the model alone | 9/13 (69%, 42-87%) | 12/13 (92%, 67-99%) |
+| Answerable questions wrongly refused | 1/25 (4%, 1-20%) | 1/25 (4%, 1-20%) |
+| Short, covered questions wrongly refused (stress set A) | 0/12 (0%, 0-24%) | 0/12 (0%, 0-24%) |
+
+### Answers: citations and cost
+
+From one end-to-end run with real model calls at the current settings. We did not grade answer wording automatically; the answers are saved in `backend/eval/results_e2e_t033.json` for reading.
+
+| Metric (held-out) | Value |
+| --- | --- |
+| Answerable questions answered with a citation | 24/25 (96%, 80-99%) |
+| Answers citing a correct document | 24/25 (96%, 80-99%) |
+| Multi-document answers citing every expected document | 6/7 (86%, 49-97%) |
+| Follow-ups the query rewrite changed | 6/6 (100%, 61-100%) |
+| Model tokens per question, prompt (median / p95) | 3036 / 3675 |
+| Model tokens per question, completion (median / p95) | 212 / 639 |
+| Same, stress set (prompt median / completion median) | 2836 / 592 |
+
+With a per-document cap of 2 and top 8, the chunks sent to the model held every required document for 3/7 (43%, 16-75%) held-out multi-document questions, against 1/7 (14%, 3-51%) with the earlier cap 3 and top 5. End-to-end latency was not measured (see below). Retrieval alone (embed, search, fuse, rerank; no model call) took a median of 2.4 s and p95 3.5 s on a CPU-only x86_64 macOS machine, so a newer machine will be faster.
 <!-- RESULTS:END -->
 
 The reasons behind each setting, tied to these results, are in
@@ -78,6 +121,12 @@ licenses, the protocol, and the scripts are in [`backend/eval/`](backend/eval/).
 ### What this evaluation does not show
 
 <!-- GAPS:BEGIN -->
+- **Small sets.** Held-out has 41 questions. One question moves a rate by 2 to 8 points, and the intervals above show how wide that is. The 82 questions are about policy and procedure text and were labelled by us.
+- **No end-to-end latency.** The timings from the end-to-end run included our own pacing waits, so we do not report them. Latency with the model call is not measured.
+- **One end-to-end run.** A second run at a stricter threshold (0.70) stopped on the model provider's daily quota and was not completed. We do not use or cite it.
+- **A vocabulary gap.** "Is there a home office budget?" scores 0.349 against a gate of 0.33, a margin of 0.019, because the sample handbook says "stipend", not "budget". Natural phrasing that misses the document's vocabulary can be refused.
+- **One wrongly refused answerable question, and the cause was retrieval.** A23: "What do NIST and CISA say about letting an attacker keep access so that we can watch what they do?" got "I do not know" from the model. Neither labelled passage was among the 20 candidates the reranker saw, so none of the 8 chunks sent to the model held it, and its refusal was right for what it was given. The question's wording ("letting an attacker keep access") shares few words with the passages. See `DECISIONS.md`.
+- **Answer wording is not graded.** Citations are checked against labelled evidence; whether each sentence is right was not scored.
 <!-- GAPS:END -->
 
 ## Quick start

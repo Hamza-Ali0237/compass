@@ -83,10 +83,12 @@ Take the question: "How many days of sick leave can I use for a funeral?"
    it sees both texts at once. The score is squashed into 0 to 1.
 8. **Second honesty gate.** If the best reranked chunk scores under the
    threshold (`COMPASS_RERANK_THRESHOLD`, currently 0.33), we return "we don't
-   know" with no model call. This is the main gate. Be straight about it: at
-   0.33 it catches off-topic questions but lets most in-domain questions the
-   documents do not cover through to the model. `backend/eval/RESULTS.md` has
-   the measured numbers.
+   know" with no model call. Be straight about it: at 0.33 this gate catches
+   off-topic questions but lets most in-domain questions the documents do not
+   cover through to the model. In our evaluation the model itself declines most
+   of those, which is why a stricter gate was not adopted: it also refuses
+   natural questions the documents do cover. `DECISIONS.md` tells that story
+   with the numbers.
 9. **Choose the final chunks.** `retrieval.select_diverse` takes the top 8
    (`COMPASS_TOP_K`) but lets at most 2 chunks come from any one document
    (`COMPASS_PER_DOCUMENT_CAP`), so a question that spans documents is not
@@ -100,15 +102,23 @@ Take the question: "How many days of sick leave can I use for a funeral?"
     (`openai/gpt-oss-120b`). This is the only place a Groq call is made, so it
     is also where the global ceiling is charged (`limits.check_global_ask`).
     A refused question never gets here, so it costs nothing against it.
-12. **Keep only what was cited.** Back in `pipeline.answer`, `_cited_numbers`
-    pulls the [n] markers out of the answer, and we build a `Citation` for
-    each one that exists (filename, page, section, a snippet, the score). An
-    answer that cites nothing is marked `grounded: false`, whatever it says.
-13. **Reply and remember.** `main.ask` stores the exchange in this session's
+12. **Catch a refusal that cites.** The model sometimes writes "I do not
+    know ... [1]". `refusal.is_refusal` in `rag/refusal.py` reads the answer's
+    first sentence against a fixed list of refusal openings. If it matches,
+    `pipeline.answer` returns the answer as `grounded: false` with no
+    citations and the `[n]` markers removed, because citing something does not
+    make "I do not know" an answer. Only the first sentence is read, so a real
+    answer that says "I do not know" later stays grounded.
+13. **Keep only what was cited.** Otherwise `_cited_numbers` pulls the [n]
+    markers out of the answer, and we build a `Citation` for each one that
+    exists (filename, page, section, a snippet, the score). An answer that
+    cites nothing is marked `grounded: false`, whatever it says.
+14. **Reply and remember.** `main.ask` stores the exchange in this session's
     history (`sessions.append_exchange`, the last 6 kept) and returns the JSON.
-14. **The browser renders it.** `frontend/src/components/AnswerPanel.tsx` turns
+15. **The browser renders it.** `frontend/src/components/AnswerPanel.tsx` turns
     each [n] into a clickable chip that scrolls to its source card, and labels
-    the answer "Grounded answer" or "No grounded answer".
+    the answer "Grounded answer" or "No grounded answer". For an answer that
+    is not grounded it shows no chips at all.
 
 ## When things go wrong
 
@@ -123,9 +133,10 @@ Take the question: "How many days of sick leave can I use for a funeral?"
 
 ## Where it is honest about its limits
 
-- The first gate and the reranker gate are weak against in-domain questions
-  the documents do not cover. The model's own instruction to say "I don't
-  know" is the backstop, and we measure it separately.
+- The two gates are weak against in-domain questions the documents do not
+  cover. The model's own instruction to say "I don't know" is the backstop, and
+  we measure it separately. The gate can also refuse a natural question whose
+  wording misses the document's vocabulary.
 - Multi-document questions get every required document into the context only
   some of the time. The cap helps, but it is not a guarantee.
 - PDFs are text only: no tables, images, or OCR.
