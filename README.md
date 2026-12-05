@@ -49,11 +49,13 @@ Done:
 - Grounded Q&A over Groq with inline citations to the source
 - Two gates before the model is called (a cosine pre-gate, then a reranker
   relevance threshold), plus a grounded prompt that tells the model to say it
-  does not know. On held-out questions the gates refused 8 of 16 unsupported
-  questions (both off-topic ones, the injection attempt, and 5 of 13
-  in-domain near-misses) and none of 25 answerable ones. The other
-  near-misses reach the model, and we have not yet measured how often it
-  declines them (`backend/eval/run_e2e.py` does, and has not been run)
+  does not know. At the current threshold (0.33) the gates are weak: on
+  held-out questions they refused 2 of 16 unsupported ones (both off-topic)
+  and none of 25 answerable ones. Everything else, including every in-domain
+  near-miss, reaches the model, and we have not yet measured how often it
+  declines (`backend/eval/run_e2e.py` does, and has not been run). A higher
+  threshold refuses more but risks refusing covered questions, so we are
+  testing it before changing the default
 - Branded UI: drop zone, question box, polished answer panel with citation
   chips that link to their source snippet
 - Clear-documents control to reset between demos
@@ -138,7 +140,7 @@ documenting every variable. Nothing sensitive is committed.
 | `COMPASS_RRF_K` | backend | Reciprocal Rank Fusion constant | `60` |
 | `COMPASS_RERANKER_MODEL` | backend | fastembed cross-encoder for reranking | `jinaai/jina-reranker-v1-tiny-en` |
 | `COMPASS_RERANK_CANDIDATES` | backend | Fused candidates the reranker scores | `20` |
-| `COMPASS_RERANK_THRESHOLD` | backend | Reranker relevance floor for grounding (0 to 1) | `0.70` |
+| `COMPASS_RERANK_THRESHOLD` | backend | Reranker relevance floor for grounding (0 to 1) | `0.33` |
 | `COMPASS_PER_DOCUMENT_CAP` | backend | Max chunks from one document in the context | `2` |
 | `COMPASS_HISTORY_MAX_EXCHANGES` | backend | Recent exchanges kept per session for the rewrite | `6` |
 | `COMPASS_SCORE_THRESHOLD` | backend | Cosine similarity floor, cheap pre-gate | `0.45` |

@@ -1,0 +1,138 @@
+{
+  "generated": "2026-12-06",
+  "git_sha": "ac8a2079316c9301398738660e284e0b90158919",
+  "rule": "highest of [0.33, 0.5, 0.6, 0.7] with at most 1 of 12 refused; subject to the end-to-end exception in PROTOCOL.md",
+  "table": [
+    {
+      "threshold": 0.33,
+      "refused": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.2425007574992425
+      },
+      "passes_rule": true
+    },
+    {
+      "threshold": 0.5,
+      "refused": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.2425007574992425
+      },
+      "passes_rule": true
+    },
+    {
+      "threshold": 0.6,
+      "refused": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.2425007574992425
+      },
+      "passes_rule": true
+    },
+    {
+      "threshold": 0.7,
+      "refused": {
+        "k": 0,
+        "n": 12,
+        "rate": 0.0,
+        "lo": 0.0,
+        "hi": 0.2425007574992425
+      },
+      "passes_rule": true
+    }
+  ],
+  "gate_only_choice": 0.7,
+  "questions": [
+    {
+      "id": "S01",
+      "question": "Jury duty?",
+      "cosine_top1": 0.719,
+      "rerank_top1": 0.738,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S02",
+      "question": "Weather leave",
+      "cosine_top1": 0.711,
+      "rerank_top1": 0.732,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S03",
+      "question": "Unpaid leave rules",
+      "cosine_top1": 0.751,
+      "rerank_top1": 0.708,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S04",
+      "question": "Compressed schedule?",
+      "cosine_top1": 0.673,
+      "rerank_top1": 0.773,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S05",
+      "question": "Holiday pay on a flexible schedule",
+      "cosine_top1": 0.85,
+      "rerank_top1": 0.903,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S06",
+      "question": "Reporting phishing",
+      "cosine_top1": 0.79,
+      "rerank_top1": 0.754,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S07",
+      "question": "What is an incident?",
+      "cosine_top1": 0.776,
+      "rerank_top1": 0.925,
+      "retrieved_evidence": false
+    },
+    {
+      "id": "S08",
+      "question": "Responder rules",
+      "cosine_top1": 0.728,
+      "rerank_top1": 0.787,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S09",
+      "question": "Containment strategy",
+      "cosine_top1": 0.795,
+      "rerank_top1": 0.933,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S10",
+      "question": "Evidence retention",
+      "cosine_top1": 0.798,
+      "rerank_top1": 0.876,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S11",
+      "question": "CISA preparation phase",
+      "cosine_top1": 0.697,
+      "rerank_top1": 0.912,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S12",
+      "question": "Vulnerability response",
+      "cosine_top1": 0.781,
+      "rerank_top1": 0.914,
+      "retrieved_evidence": true
+    }
+  ]
+}

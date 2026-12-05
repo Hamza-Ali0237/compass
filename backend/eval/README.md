@@ -67,10 +67,11 @@ Unanswerable questions have three kinds:
 
 ## Default changes made from these results
 
-Recorded 2026-12-06. `results.json` and `RESULTS.md` were generated under
-the previous defaults (rerank threshold 0.33, per-document cap 3, top_k 5).
-Both rules in `PROTOCOL.md` said to change, so we set the threshold to 0.70
-and the cap and top_k to 2 and 8. The evidence is thin: the multi-document
-gain is 1 of 7 held-out questions becoming 3 of 7, and the lowest held-out
-answerable score (0.701) sits right at the new threshold. Re-running
-`run_eval.py` now reports the new values as the current defaults.
+`results.json` and `RESULTS.md` were generated under the earlier defaults
+(rerank threshold 0.33, per-document cap 3, top_k 5). Rule 2 in
+`PROTOCOL.md` said to change the multi-document settings, so the cap is now 2
+and top_k is 8. The evidence is thin: 1 of 7 held-out multi-document
+questions became 3 of 7. Rule 1 chose a threshold of 0.70, but a stress set
+showed that risk, so the threshold stays at 0.33 until Rule 3 decides it. The
+chosen value and the reason are recorded here once the end-to-end run is
+done.

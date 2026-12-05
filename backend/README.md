@@ -27,17 +27,18 @@ documents do not support an answer, we say so.
    more than one, and cite each source inline. The answer comes back with
    citations.
 
-Honesty has two layers, and we have measured the first. A cheap cosine
-pre-gate stops obviously unrelated questions, then the reranker's relevance
-score is the primary gate: if even the best reranked chunk falls below the
-floor, we answer "we don't know" without calling the model. On held-out
-questions that gate refused 8 of 16 unsupported ones (all off-topic and
-injection questions, 5 of 13 in-domain near-misses) and none of 25
-answerable ones (`eval/RESULTS.md`). Near-misses that clear the gate reach
-the model, which is told to say it does not know when the context does not
-cover the question, and an answer that cites no source is reported as not
-grounded. How often the model declines those is measured by
-`eval/run_e2e.py`, which has not been run yet.
+Honesty has two layers, and the first is weaker than it sounds. A cheap
+cosine pre-gate stops obviously unrelated questions, then the reranker's
+relevance score is the primary gate: if even the best reranked chunk falls
+below the floor, we answer "we don't know" without calling the model. At the
+current floor (0.33) that gate refused 2 of 16 unsupported held-out questions
+(both off-topic) and none of 25 answerable ones (`eval/RESULTS.md`). In-domain
+questions the documents do not cover reach the model, which is told to say it
+does not know when the context does not cover the question, and an answer
+that cites no source is reported as not grounded. How often the model
+declines those is measured by `eval/run_e2e.py`, which has not been run yet.
+A higher floor refuses more, at the risk of refusing covered questions; we
+are testing that (`eval/PROTOCOL.md`, Rule 3).
 
 Conversation memory is session-scoped. We keep a short chat history per
 session (bounded to the most recent exchanges), held in the same registry
@@ -110,7 +111,7 @@ fill it in. Nothing sensitive is committed.
 | `COMPASS_RRF_K` | Reciprocal Rank Fusion constant | `60` |
 | `COMPASS_RERANKER_MODEL` | fastembed cross-encoder for reranking | `jinaai/jina-reranker-v1-tiny-en` |
 | `COMPASS_RERANK_CANDIDATES` | Fused candidates the reranker scores | `20` |
-| `COMPASS_RERANK_THRESHOLD` | Reranker relevance floor (0 to 1) | `0.70` |
+| `COMPASS_RERANK_THRESHOLD` | Reranker relevance floor (0 to 1) | `0.33` |
 | `COMPASS_PER_DOCUMENT_CAP` | Max chunks from one document in the context | `2` |
 | `COMPASS_HISTORY_MAX_EXCHANGES` | Recent exchanges kept per session for the rewrite | `6` |
 | `COMPASS_SCORE_THRESHOLD` | Cosine similarity floor, cheap pre-gate | `0.45` |

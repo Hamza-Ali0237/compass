@@ -54,13 +54,12 @@ class Settings(BaseSettings):
     per_document_cap: int = 2
     # Rerank relevance floor, sigmoid-normalised to [0, 1]. This is the
     # primary honesty gate: below it we answer "we don't know" without
-    # calling the LLM. Chosen on the dev half of the eval set and confirmed
-    # on held-out (eval/RESULTS.md): 0.70 refuses far more unsupported
-    # questions than 0.33 with no answerable question refused there. The
-    # margin is thin (the lowest held-out answerable score is 0.701), and a
-    # vague but covered question can score lower, so lower it with
-    # COMPASS_RERANK_THRESHOLD if you see wrong refusals on your documents.
-    rerank_threshold: float = 0.70
+    # calling the LLM. Kept at 0.33 for now. A higher value refuses more
+    # unsupported questions (0.70 refused 8 of 16 held-out ones against 2 of
+    # 16) but it can also refuse vague questions the documents do cover. The
+    # final value is decided by the stress set and the end-to-end run, see
+    # backend/eval/PROTOCOL.md (Rule 3).
+    rerank_threshold: float = 0.33
 
     # Cosine similarity floor, applied before reranking as a cheap
     # pre-gate. Below this nothing is even semantically close, so we skip
