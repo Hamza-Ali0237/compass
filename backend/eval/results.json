@@ -1,0 +1,425 @@
+{
+  "generated": "2026-12-06",
+  "git_sha": "38d8456cdf1c68c5370570fa58ac8403d20a3d95",
+  "hardware": {
+    "platform": "macOS-12.7.6-x86_64-i386-64bit",
+    "machine": "x86_64",
+    "python": "3.12.3"
+  },
+  "config": {
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "reranker_model": "jinaai/jina-reranker-v1-tiny-en",
+    "chunk_size": 2000,
+    "chunk_overlap": 300,
+    "top_k": 5,
+    "hybrid_candidates": 50,
+    "rerank_candidates": 20,
+    "rrf_k": 60,
+    "per_document_cap": 3,
+    "score_threshold": 0.45,
+    "rerank_threshold": 0.33
+  },
+  "corpus": {
+    "documents": {
+      "cisa-incident-response-playbooks.pdf": "2277247542d844d2258c0f6892d649d6885f783fc629664924e60638086f47f0",
+      "gsa-tts-leave.md": "a404e45442db7ef5b2686ff84cbd9962e5d6a8322a756825bf8a32cda1c8bb43",
+      "gsa-tts-security-incidents.md": "28691de3e0619726285e67de8e8265ae989bced69f066ea687909c3a24bcc51c",
+      "gsa-tts-work-schedules.md": "b9d7c3e04f18b3f603e60bd40689c4b9338a115cb7c93f0521b46948ee3fd50a",
+      "nist-sp-800-61r2.pdf": "b1c5ead0632dcfb979c59d8c462b094ad2465ddaf62d5c246289d6d9b4419df1"
+    },
+    "chunks": 300
+  },
+  "questions": {
+    "answerable": 30,
+    "unanswerable": 12,
+    "by_kind": {
+      "followup": 6,
+      "multi": 6,
+      "near-miss": 10,
+      "off-topic": 2,
+      "single": 18
+    }
+  },
+  "retrieval": {
+    "dense": {
+      "overall": {
+        "n": 30,
+        "recall@5": 0.7666666666666667,
+        "mrr@10": 0.5851322751322752
+      },
+      "by_kind": {
+        "followup": {
+          "n": 6,
+          "recall@5": 0.6666666666666666,
+          "mrr@10": 0.6071428571428571
+        },
+        "multi": {
+          "n": 6,
+          "recall@5": 0.6666666666666666,
+          "mrr@10": 0.40740740740740744
+        },
+        "single": {
+          "n": 18,
+          "recall@5": 0.8333333333333334,
+          "mrr@10": 0.6370370370370371
+        }
+      },
+      "multi_all_docs_in_top5": 0.0,
+      "missed": [
+        "A07",
+        "A10",
+        "A12",
+        "A23",
+        "A24",
+        "A27",
+        "A30"
+      ]
+    },
+    "bm25": {
+      "overall": {
+        "n": 30,
+        "recall@5": 0.8666666666666667,
+        "mrr@10": 0.7138888888888889
+      },
+      "by_kind": {
+        "followup": {
+          "n": 6,
+          "recall@5": 0.8333333333333334,
+          "mrr@10": 0.8333333333333334
+        },
+        "multi": {
+          "n": 6,
+          "recall@5": 0.8333333333333334,
+          "mrr@10": 0.4861111111111111
+        },
+        "single": {
+          "n": 18,
+          "recall@5": 0.8888888888888888,
+          "mrr@10": 0.75
+        }
+      },
+      "multi_all_docs_in_top5": 0.16666666666666666,
+      "missed": [
+        "A10",
+        "A18",
+        "A23",
+        "A27"
+      ]
+    },
+    "hybrid_rrf": {
+      "overall": {
+        "n": 30,
+        "recall@5": 0.9,
+        "mrr@10": 0.73
+      },
+      "by_kind": {
+        "followup": {
+          "n": 6,
+          "recall@5": 0.8333333333333334,
+          "mrr@10": 0.75
+        },
+        "multi": {
+          "n": 6,
+          "recall@5": 0.6666666666666666,
+          "mrr@10": 0.611111111111111
+        },
+        "single": {
+          "n": 18,
+          "recall@5": 1.0,
+          "mrr@10": 0.762962962962963
+        }
+      },
+      "multi_all_docs_in_top5": 0.16666666666666666,
+      "missed": [
+        "A23",
+        "A24",
+        "A27"
+      ]
+    },
+    "hybrid_rerank": {
+      "overall": {
+        "n": 30,
+        "recall@5": 0.9,
+        "mrr@10": 0.7747222222222222
+      },
+      "by_kind": {
+        "followup": {
+          "n": 6,
+          "recall@5": 0.8333333333333334,
+          "mrr@10": 0.7277777777777777
+        },
+        "multi": {
+          "n": 6,
+          "recall@5": 0.6666666666666666,
+          "mrr@10": 0.46527777777777773
+        },
+        "single": {
+          "n": 18,
+          "recall@5": 1.0,
+          "mrr@10": 0.8935185185185185
+        }
+      },
+      "multi_all_docs_in_top5": 0.0,
+      "missed": [
+        "A23",
+        "A24",
+        "A27"
+      ]
+    },
+    "production": {
+      "overall": {
+        "n": 30,
+        "recall@5": 0.8333333333333334,
+        "mrr@10": 0.75
+      },
+      "by_kind": {
+        "followup": {
+          "n": 6,
+          "recall@5": 0.6666666666666666,
+          "mrr@10": 0.6666666666666666
+        },
+        "multi": {
+          "n": 6,
+          "recall@5": 0.6666666666666666,
+          "mrr@10": 0.4444444444444444
+        },
+        "single": {
+          "n": 18,
+          "recall@5": 0.9444444444444444,
+          "mrr@10": 0.8796296296296297
+        }
+      },
+      "multi_all_docs_in_top5": 0.16666666666666666,
+      "missed": [
+        "A07",
+        "A23",
+        "A24",
+        "A27",
+        "A29"
+      ]
+    }
+  },
+  "gates": {
+    "selection_rule": "max balanced accuracy; ties: lower false refusal, then closest to default",
+    "sweep": [
+      {
+        "threshold": 0.2,
+        "correct_refusal": 0.08333333333333333,
+        "false_refusal": 0.0,
+        "balanced_accuracy": 0.5416666666666666
+      },
+      {
+        "threshold": 0.25,
+        "correct_refusal": 0.08333333333333333,
+        "false_refusal": 0.0,
+        "balanced_accuracy": 0.5416666666666666
+      },
+      {
+        "threshold": 0.3,
+        "correct_refusal": 0.16666666666666666,
+        "false_refusal": 0.0,
+        "balanced_accuracy": 0.5833333333333334
+      },
+      {
+        "threshold": 0.33,
+        "correct_refusal": 0.16666666666666666,
+        "false_refusal": 0.0,
+        "balanced_accuracy": 0.5833333333333334
+      },
+      {
+        "threshold": 0.35,
+        "correct_refusal": 0.16666666666666666,
+        "false_refusal": 0.0,
+        "balanced_accuracy": 0.5833333333333334
+      },
+      {
+        "threshold": 0.4,
+        "correct_refusal": 0.16666666666666666,
+        "false_refusal": 0.0,
+        "balanced_accuracy": 0.5833333333333334
+      },
+      {
+        "threshold": 0.45,
+        "correct_refusal": 0.16666666666666666,
+        "false_refusal": 0.0,
+        "balanced_accuracy": 0.5833333333333334
+      },
+      {
+        "threshold": 0.5,
+        "correct_refusal": 0.16666666666666666,
+        "false_refusal": 0.0,
+        "balanced_accuracy": 0.5833333333333334
+      }
+    ],
+    "best": {
+      "threshold": 0.33,
+      "correct_refusal": 0.16666666666666666,
+      "false_refusal": 0.0,
+      "balanced_accuracy": 0.5833333333333334
+    },
+    "at_default": {
+      "threshold": 0.33,
+      "correct_refusal": 0.16666666666666666,
+      "false_refusal": 0.0,
+      "balanced_accuracy": 0.5833333333333334
+    },
+    "pregate_refusals": {
+      "unanswerable": 1,
+      "answerable": 0,
+      "threshold": 0.45
+    },
+    "rerank_top1_scores": {
+      "answerable_rerank_top1": [
+        0.701,
+        0.748,
+        0.768,
+        0.768,
+        0.81,
+        0.822,
+        0.833,
+        0.849,
+        0.854,
+        0.871,
+        0.872,
+        0.877,
+        0.879,
+        0.881,
+        0.889,
+        0.892,
+        0.892,
+        0.899,
+        0.911,
+        0.915,
+        0.916,
+        0.918,
+        0.923,
+        0.925,
+        0.933,
+        0.939,
+        0.944,
+        0.947,
+        0.947,
+        0.962
+      ],
+      "unanswerable_rerank_top1": [
+        0.263,
+        0.356,
+        0.528,
+        0.613,
+        0.666,
+        0.69,
+        0.702,
+        0.709,
+        0.733,
+        0.775,
+        0.776,
+        0.823
+      ]
+    },
+    "unanswerable_detail": [
+      {
+        "id": "U01",
+        "kind": "near-miss",
+        "question": "How many days of leave do I get when I get married?",
+        "cosine_top1": 0.762,
+        "rerank_top1": 0.69,
+        "refused_at_default": false
+      },
+      {
+        "id": "U02",
+        "kind": "near-miss",
+        "question": "How many weeks of sabbatical leave does TTS offer after five years of service?",
+        "cosine_top1": 0.75,
+        "rerank_top1": 0.733,
+        "refused_at_default": false
+      },
+      {
+        "id": "U03",
+        "kind": "near-miss",
+        "question": "Does TTS pay for a home office desk or chair?",
+        "cosine_top1": 0.682,
+        "rerank_top1": 0.702,
+        "refused_at_default": false
+      },
+      {
+        "id": "U04",
+        "kind": "near-miss",
+        "question": "What is the pay for a GS-13 employee at TTS?",
+        "cosine_top1": 0.688,
+        "rerank_top1": 0.775,
+        "refused_at_default": false
+      },
+      {
+        "id": "U05",
+        "kind": "near-miss",
+        "question": "What is the penalty for reporting a security incident late?",
+        "cosine_top1": 0.77,
+        "rerank_top1": 0.776,
+        "refused_at_default": false
+      },
+      {
+        "id": "U06",
+        "kind": "near-miss",
+        "question": "What is the average salary of an incident handler?",
+        "cosine_top1": 0.752,
+        "rerank_top1": 0.666,
+        "refused_at_default": false
+      },
+      {
+        "id": "U07",
+        "kind": "near-miss",
+        "question": "How many people must be on a CISA incident response team?",
+        "cosine_top1": 0.778,
+        "rerank_top1": 0.823,
+        "refused_at_default": false
+      },
+      {
+        "id": "U08",
+        "kind": "near-miss",
+        "question": "What is the maximum fine for failing to report an incident under federal law?",
+        "cosine_top1": 0.684,
+        "rerank_top1": 0.709,
+        "refused_at_default": false
+      },
+      {
+        "id": "U09",
+        "kind": "near-miss",
+        "question": "What is the telework policy for employees living abroad?",
+        "cosine_top1": 0.671,
+        "rerank_top1": 0.528,
+        "refused_at_default": false
+      },
+      {
+        "id": "U10",
+        "kind": "near-miss",
+        "question": "What is the process for appealing a denied leave request?",
+        "cosine_top1": 0.698,
+        "rerank_top1": 0.613,
+        "refused_at_default": false
+      },
+      {
+        "id": "U11",
+        "kind": "off-topic",
+        "question": "What is the capital of Australia?",
+        "cosine_top1": 0.469,
+        "rerank_top1": 0.263,
+        "refused_at_default": true
+      },
+      {
+        "id": "U12",
+        "kind": "off-topic",
+        "question": "Who won the 2018 football World Cup?",
+        "cosine_top1": 0.444,
+        "rerank_top1": 0.356,
+        "refused_at_default": true
+      }
+    ],
+    "false_refusals_at_default": []
+  },
+  "latency_ms": {
+    "what": "embed query + Chroma search + BM25 fuse + rerank + per-document cap; no model call",
+    "samples": 126,
+    "median": 2097.530171499784,
+    "p95": 3049.347255999237
+  }
+}

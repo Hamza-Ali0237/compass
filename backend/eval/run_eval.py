@@ -410,14 +410,27 @@ def render(r: dict) -> str:
             f"{pct(s['false_refusal'])} | {pct(s['balanced_accuracy'])} |"
         )
     best, default = r["gates"]["best"], r["gates"]["at_default"]
-    verdict = (
-        "The current default is the best value in this sweep."
-        if best["threshold"] == default["threshold"]
-        else f"The current default ({default['threshold']:.2f}) is not the "
-        f"best value in this sweep: {best['threshold']:.2f} scores "
-        f"{pct(best['balanced_accuracy'])} balanced accuracy against "
-        f"{pct(default['balanced_accuracy'])}."
-    )
+    tied = [
+        s["threshold"] for s in r["gates"]["sweep"]
+        if s["balanced_accuracy"] == best["balanced_accuracy"]
+        and s["false_refusal"] == best["false_refusal"]
+    ]
+    if len(tied) > 1:
+        verdict = (
+            f"{len(tied)} thresholds tie for best "
+            f"({', '.join(f'{t:.2f}' for t in tied)}), so this sweep cannot "
+            "tell them apart and gives no reason to move the default "
+            f"({default['threshold']:.2f})."
+        )
+    elif best["threshold"] == default["threshold"]:
+        verdict = "The current default is the best value in this sweep."
+    else:
+        verdict = (
+            f"The current default ({default['threshold']:.2f}) is not the "
+            f"best value in this sweep: {best['threshold']:.2f} scores "
+            f"{pct(best['balanced_accuracy'])} balanced accuracy against "
+            f"{pct(default['balanced_accuracy'])}."
+        )
     out += [
         "",
         f"Selection rule, fixed in advance: {r['gates']['selection_rule']}. "
