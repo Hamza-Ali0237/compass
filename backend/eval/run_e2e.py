@@ -10,14 +10,16 @@ Options:
     --tag NAME      names the outputs: results_e2e_NAME.json, RESULTS_E2E_NAME.md
     --subset S      all (default), core (held-out plus stress), heldout, dev,
                     or stress. Use core to save Groq quota.
-    --tpm N         tokens per minute to stay under (default 6000)
-    --rpm N         requests per minute to stay under (default 20)
+    --resume        skip question ids already saved for this tag, and continue
+    --tpm N, --rpm N  optional manual caps. Normally unnecessary: the script
+                    reads Groq's rate-limit headers and paces itself.
     --limit N       only the first N questions, for a smoke test
 
-This calls the real model, so it costs Groq quota and takes a while. It paces
-itself under --tpm and --rpm (set them to your tier's limits from the Groq
-console; the defaults are conservative guesses) and backs off on 429 using the
-Retry-After header. Nothing here is run in CI.
+This calls the real model, so it costs Groq quota and takes a while. It reads
+Groq's rate-limit response headers to pace every call, sleeps out a 429 using
+Retry-After, and if the daily quota runs out it saves what it has, says so,
+and exits with code 3. Run the same command with --resume to continue. The
+results file is saved after every question. Nothing here is run in CI.
 
 It measures what run_eval.py cannot: the real query rewrite on follow-ups,
 whether the model cites the right documents, how often the model itself
@@ -36,13 +38,21 @@ import statistics
 import sys
 import tempfile
 import time
-from collections import deque
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 
 EVAL_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(EVAL_DIR.parent))
+sys.path.insert(0, str(EVAL_DIR))
+
+from e2e_support import (  # noqa: E402
+    QuotaExhausted,
+    RatePacer,
+    load_resume,
+    remaining_questions,
+    save_run,
+)
 
 _parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
 _parser.add_argument("--threshold", type=float, default=None)
@@ -50,8 +60,9 @@ _parser.add_argument("--tag", default="")
 _parser.add_argument(
     "--subset", choices=["all", "core", "heldout", "dev", "stress"], default="all"
 )
-_parser.add_argument("--tpm", type=int, default=6000)
-_parser.add_argument("--rpm", type=int, default=20)
+_parser.add_argument("--tpm", type=int, default=None)
+_parser.add_argument("--rpm", type=int, default=None)
+_parser.add_argument("--resume", action="store_true")
 _parser.add_argument("--limit", type=int, default=0)
 ARGS = _parser.parse_args() if __name__ == "__main__" else _parser.parse_args([])
 
@@ -76,58 +87,40 @@ from app.rag.pipeline import NO_ANSWER  # noqa: E402
 # generate() looks up llm._client at call time, so wrapping it records the
 # real usage of every Groq call without touching the app or its responses.
 USAGE: list[dict] = []
+PACER = RatePacer(ARGS.tpm, ARGS.rpm)
 _real_client = llm._client
+_logged_headers = False
 
 
 def _spy_client():
     real = _real_client()
 
     def create(**kwargs):
-        response = real.chat.completions.create(**kwargs)
+        global _logged_headers
+        PACER.before_call()
+        raw = real.chat.completions.with_raw_response.create(**kwargs)
+        PACER.update(raw.headers)
+        if not _logged_headers:
+            _logged_headers = True
+            names = sorted(k for k in raw.headers.keys() if "ratelimit" in k.lower())
+            print(f"  Groq rate-limit headers seen: {', '.join(names) or 'none'}")
+        response = raw.parse()
         usage = getattr(response, "usage", None)
-        USAGE.append({
+        entry = {
             "prompt": getattr(usage, "prompt_tokens", 0) or 0,
             "completion": getattr(usage, "completion_tokens", 0) or 0,
-        })
+        }
+        USAGE.append(entry)
+        PACER.record(entry["prompt"] + entry["completion"])
         return response
 
     return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
 
 
-class Pacer:
-    """Keeps requests and tokens under per-minute budgets. Before each ask it
-    waits until the trailing 60 seconds leave room for the estimated tokens."""
-
-    def __init__(self, tpm: int, rpm: int, clock=time.monotonic, sleep=time.sleep):
-        self.tpm, self.rpm = tpm, rpm
-        self.clock, self.sleep = clock, sleep
-        self.window: deque[tuple[float, int]] = deque()
-        self.estimate = 4000
-
-    def _trim(self) -> None:
-        cutoff = self.clock() - 60
-        while self.window and self.window[0][0] <= cutoff:
-            self.window.popleft()
-
-    def wait(self) -> None:
-        while True:
-            self._trim()
-            used = sum(t for _, t in self.window)
-            if len(self.window) < self.rpm and used + self.estimate <= self.tpm:
-                return
-            self.sleep(2)
-
-    def record(self, tokens: int) -> None:
-        if tokens:
-            self.window.append((self.clock(), tokens))
-            self.estimate = max(1000, int(tokens * 1.2))
-
-
-def ask(client: TestClient, pacer: Pacer, question: str) -> tuple[dict, float, dict]:
-    """POST /ask, paced, backing off on 429. Returns (body, seconds, usage of
-    the model calls this ask made)."""
+def ask(client: TestClient, question: str) -> tuple[dict, float, dict]:
+    """POST /ask, backing off on 429 and 503. Returns (body, seconds, usage of
+    the model calls this ask made). Raises QuotaExhausted on a daily limit."""
     for _ in range(6):
-        pacer.wait()
         before = len(USAGE)
         start = time.perf_counter()
         r = client.post("/ask", json={"question": question})
@@ -138,13 +131,15 @@ def ask(client: TestClient, pacer: Pacer, question: str) -> tuple[dict, float, d
             "prompt": sum(c["prompt"] for c in calls),
             "completion": sum(c["completion"] for c in calls),
         }
-        pacer.record(used["prompt"] + used["completion"])
         if r.status_code == 200:
             return r.json(), elapsed, used
-        if r.status_code in (429, 503):
-            wait = float(r.headers.get("retry-after", "20")) + 1
-            print(f"  {r.status_code}, waiting {wait:.0f}s ({r.json().get('detail')})")
-            time.sleep(wait)
+        if r.status_code == 429:
+            retry = r.headers.get("retry-after")
+            PACER.on_rate_limited(float(retry) if retry else None)
+            continue
+        if r.status_code == 503:
+            print(f"  503, waiting 20s ({r.json().get('detail')})")
+            time.sleep(20)
             continue
         raise RuntimeError(f"/ask returned {r.status_code}: {r.text[:200]}")
     raise RuntimeError("gave up after repeated 429/503 responses")
@@ -237,6 +232,15 @@ def render(summary: dict) -> str:
     out = [
         "# End-to-end results (real `/ask`, real Groq calls)",
         "",
+        *(
+            []
+            if summary.get("complete", True)
+            else [
+                f"**PARTIAL: {summary['answered']} of {summary['planned']} "
+                "questions so far. Resume the run to finish.**",
+                "",
+            ]
+        ),
         f"Generated {summary['generated']} by `eval/run_e2e.py` with "
         f"`{summary['model']}`, rerank threshold {summary['threshold']}, "
         f"per-document cap {summary['cap']}, top_k {summary['top_k']}. "
@@ -293,63 +297,92 @@ def main() -> None:
 
     questions = select_questions()
     split = json.loads((EVAL_DIR / "split.json").read_text())
-    pacer = Pacer(ARGS.tpm, ARGS.rpm)
+    suffix = f"_{ARGS.tag}" if ARGS.tag else ""
+    json_path = EVAL_DIR / f"results_e2e{suffix}.json"
+    meta = {
+        "model": settings.llm_model,
+        "threshold": settings.rerank_threshold,
+        "cap": settings.per_document_cap,
+        "top_k": settings.top_k,
+        "subset": ARGS.subset,
+    }
+    rows: list[dict] = []
+    if ARGS.resume:
+        try:
+            rows = load_resume(json_path, meta)
+        except ValueError as err:
+            sys.exit(str(err))
+        print(f"Resuming: {len(rows)} questions already saved in {json_path.name}.")
+    elif json_path.exists():
+        sys.exit(
+            f"{json_path.name} already exists. Use --resume to continue it, "
+            "or choose a different --tag, or delete the file."
+        )
+    todo = remaining_questions(questions, rows)
+
     client = TestClient(app)
     for path in sorted((EVAL_DIR / "docs").iterdir()):
         r = client.post("/documents", files={"file": (path.name, path.read_bytes())})
         r.raise_for_status()
     session_id = client.cookies.get(settings.cookie_name)
 
-    rows = []
-    for q in questions:
-        # Independent questions start with no history. A follow-up replays its
-        # prior question first, so the real rewrite sees real history.
-        sessions.clear_history(session_id)
-        if q.get("history"):
-            ask(client, pacer, q["history"][0]["user"])
-            time.sleep(2)
-        body, seconds, used = ask(client, pacer, q["question"])
-        time.sleep(2)
-        cited = {c["filename"] for c in body["citations"]}
-        expected = {e["doc"] for e in q["evidence"]}
-        rows.append({
-            "id": q["id"], "kind": q["kind"], "answerable": q["answerable"],
-            "set": "stress" if q["kind"] == "stress" else (
-                "heldout" if q["id"] in split["heldout"] else "dev"
-            ),
-            "question": q["question"], "seconds": round(seconds, 3),
-            "grounded": body["grounded"],
-            "gate_refusal": body["answer"] == NO_ANSWER,
-            "cites_expected_docs": bool(expected) and expected <= cited,
-            "cites_any_expected_doc": bool(expected & cited),
-            "interpreted_question": body["interpreted_question"],
-            "groq_calls": used["calls"],
-            "prompt_tokens": used["prompt"],
-            "completion_tokens": used["completion"],
-            "answer": body["answer"],
-        })
-        print(f"{q['id']} {q['kind']:<9} grounded={body['grounded']} "
-              f"{seconds:.1f}s tokens={used['prompt']}+{used['completion']}")
+    stopped = None
+    try:
+        for q in todo:
+            # Independent questions start with no history. A follow-up replays
+            # its prior question first, so the real rewrite sees real history.
+            sessions.clear_history(session_id)
+            if q.get("history"):
+                ask(client, q["history"][0]["user"])
+            body, seconds, used = ask(client, q["question"])
+            cited = {c["filename"] for c in body["citations"]}
+            expected = {e["doc"] for e in q["evidence"]}
+            rows.append({
+                "id": q["id"], "kind": q["kind"], "answerable": q["answerable"],
+                "set": "stress" if q["kind"] == "stress" else (
+                    "heldout" if q["id"] in split["heldout"] else "dev"
+                ),
+                "question": q["question"], "seconds": round(seconds, 3),
+                "grounded": body["grounded"],
+                "gate_refusal": body["answer"] == NO_ANSWER,
+                "cites_expected_docs": bool(expected) and expected <= cited,
+                "cites_any_expected_doc": bool(expected & cited),
+                "interpreted_question": body["interpreted_question"],
+                "groq_calls": used["calls"],
+                "prompt_tokens": used["prompt"],
+                "completion_tokens": used["completion"],
+                "answer": body["answer"],
+            })
+            save_run(json_path, meta, rows)
+            print(f"{q['id']} {q['kind']:<9} grounded={body['grounded']} "
+                  f"{seconds:.1f}s tokens={used['prompt']}+{used['completion']}")
+    except QuotaExhausted as err:
+        stopped = str(err)
 
     summary = {
         "generated": date.today().isoformat(),
-        "model": settings.llm_model,
-        "threshold": settings.rerank_threshold,
-        "cap": settings.per_document_cap,
-        "top_k": settings.top_k,
-        "subset": ARGS.subset,
+        **meta,
+        "complete": stopped is None and not remaining_questions(questions, rows),
+        "answered": len(rows),
+        "planned": len(questions),
         **{
             name: summarise([r for r in rows if r["set"] == name])
             for name in ("heldout", "dev", "stress")
         },
     }
-    suffix = f"_{ARGS.tag}" if ARGS.tag else ""
-    (EVAL_DIR / f"results_e2e{suffix}.json").write_text(
-        json.dumps({"summary": summary, "rows": rows}, indent=2)
-    )
+    save_run(json_path, meta, rows, summary)
     md = render(summary)
     (EVAL_DIR / f"RESULTS_E2E{suffix}.md").write_text(md)
     print(md)
+    if stopped:
+        resume_cmd = " ".join(["python eval/run_e2e.py"] + sys.argv[1:] + (
+            [] if ARGS.resume else ["--resume"]))
+        print(
+            f"\nSTOPPED: {stopped}\nSaved {len(rows)} of {len(questions)} "
+            f"questions to {json_path.name}. When the quota resets, continue with:\n"
+            f"    {resume_cmd}"
+        )
+        sys.exit(3)
 
 
 if __name__ == "__main__":
