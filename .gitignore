@@ -15,3 +15,7 @@ backend/.fastembed_cache/
 
 # OS
 .DS_Store
+
+# Local AI tooling instructions (kept on disk, not published)
+CLAUDE.md
+AGENTS.md
