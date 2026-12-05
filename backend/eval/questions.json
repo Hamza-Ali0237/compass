@@ -1,0 +1,512 @@
+[
+  {
+    "id": "A01",
+    "answerable": true,
+    "kind": "single",
+    "question": "How much annual leave do I accrue per pay period if I have worked for the federal government fewer than 3 years?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-leave.md",
+        "quote": "Fewer than 3 years: 4 hours per pay period"
+      }
+    ]
+  },
+  {
+    "id": "A02",
+    "answerable": true,
+    "kind": "single",
+    "question": "What is the maximum number of annual leave hours I can carry over from one leave year to the next?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-leave.md",
+        "quote": "You can carry over a maximum of 240 annual leave hours"
+      }
+    ]
+  },
+  {
+    "id": "A03",
+    "answerable": true,
+    "kind": "single",
+    "question": "How many days of sick leave can I use per year for bereavement?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-leave.md",
+        "quote": "You can use up to 13 days (104 hours) per year of your sick leave for bereavement"
+      }
+    ]
+  },
+  {
+    "id": "A04",
+    "answerable": true,
+    "kind": "single",
+    "question": "Who has to approve it if I want more than 80 hours of leave without pay?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-leave.md",
+        "quote": "you must get written approval from your immediate supervisor and Business Unit Director"
+      }
+    ]
+  },
+  {
+    "id": "A05",
+    "answerable": true,
+    "kind": "single",
+    "question": "How many days of military leave can I take each year?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-leave.md",
+        "quote": "You can receive 15 Military Leave days each year"
+      }
+    ]
+  },
+  {
+    "id": "A06",
+    "answerable": true,
+    "kind": "single",
+    "question": "What is the longest a single day can be on a variable day schedule?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-work-schedules.md",
+        "quote": "The maximum number of hours you can work in a single day is 12."
+      }
+    ]
+  },
+  {
+    "id": "A07",
+    "answerable": true,
+    "kind": "single",
+    "question": "How many hours does a full-time employee work in a pay period?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-work-schedules.md",
+        "quote": "every full-time employee in TTS works 80 hours in a two week pay period"
+      }
+    ]
+  },
+  {
+    "id": "A08",
+    "answerable": true,
+    "kind": "single",
+    "question": "Which kind of schedule lets me earn credit hours?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-work-schedules.md",
+        "quote": "Yes, you can earn/use credit hours if you are on a flexible schedule."
+      }
+    ]
+  },
+  {
+    "id": "A09",
+    "answerable": true,
+    "kind": "single",
+    "question": "How soon do I have to tell IT if I suspect a security incident?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-security-incidents.md",
+        "quote": "notify GSA IT within 1 hour of suspected incident"
+      }
+    ]
+  },
+  {
+    "id": "A10",
+    "answerable": true,
+    "kind": "single",
+    "question": "Should I switch off my computer if I notice suspicious activity?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-security-incidents.md",
+        "quote": "DO NOT turn off your computer."
+      }
+    ]
+  },
+  {
+    "id": "A11",
+    "answerable": true,
+    "kind": "single",
+    "question": "How many hours can a responder spend fixing an incident without worrying about billing?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-security-incidents.md",
+        "quote": "up to eight person-hours of work per incident"
+      }
+    ]
+  },
+  {
+    "id": "A12",
+    "answerable": true,
+    "kind": "single",
+    "question": "What is the approved way to share sensitive data during an active incident?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-security-incidents.md",
+        "quote": "GSA Google Drive is the only approved method of secure data transmission"
+      }
+    ]
+  },
+  {
+    "id": "A13",
+    "answerable": true,
+    "kind": "single",
+    "question": "How long do the records of an incident have to be kept under General Records Schedule 24?",
+    "evidence": [
+      {
+        "doc": "nist-sp-800-61r2.pdf",
+        "quote": "incident handling records should be kept for three years"
+      }
+    ]
+  },
+  {
+    "id": "A14",
+    "answerable": true,
+    "kind": "single",
+    "question": "What does the attrition attack vector mean?",
+    "evidence": [
+      {
+        "doc": "nist-sp-800-61r2.pdf",
+        "quote": "An attack that employs brute force methods to compromise, degrade, or destroy systems"
+      }
+    ]
+  },
+  {
+    "id": "A15",
+    "answerable": true,
+    "kind": "single",
+    "question": "What is a central incident response team?",
+    "evidence": [
+      {
+        "doc": "nist-sp-800-61r2.pdf",
+        "quote": "A single incident response team handles incidents throughout the organization."
+      }
+    ]
+  },
+  {
+    "id": "A16",
+    "answerable": true,
+    "kind": "single",
+    "question": "Within how long must CISA receive a major incident report once the incident is declared?",
+    "evidence": [
+      {
+        "doc": "cisa-incident-response-playbooks.pdf",
+        "quote": "CISA must receive the major incident report within 1 hour of major incident declaration"
+      }
+    ]
+  },
+  {
+    "id": "A17",
+    "answerable": true,
+    "kind": "single",
+    "question": "How soon after resolution does an agency owe CISA a post-incident update?",
+    "evidence": [
+      {
+        "doc": "cisa-incident-response-playbooks.pdf",
+        "quote": "Provide CISA with post-incident update with seven (7) days of resolution"
+      }
+    ]
+  },
+  {
+    "id": "A18",
+    "answerable": true,
+    "kind": "single",
+    "question": "When do we have to rebuild hardware after an incident?",
+    "evidence": [
+      {
+        "doc": "cisa-incident-response-playbooks.pdf",
+        "quote": "Rebuilding hardware (required when the incident involves rootkits)."
+      }
+    ]
+  },
+  {
+    "id": "A19",
+    "answerable": true,
+    "kind": "multi",
+    "question": "How does the TTS reporting deadline for an incident compare with the time CISA allows for a post-incident update?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-security-incidents.md",
+        "quote": "within 1 hour of identifying an incident"
+      },
+      {
+        "doc": "cisa-incident-response-playbooks.pdf",
+        "quote": "Provide CISA with post-incident update with seven (7) days of resolution"
+      }
+    ]
+  },
+  {
+    "id": "A20",
+    "answerable": true,
+    "kind": "multi",
+    "question": "What should we do with evidence when an incident happens at TTS, and how long does NIST say it should be kept?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-security-incidents.md",
+        "quote": "Do not delete any potential evidence or modify the evidence without"
+      },
+      {
+        "doc": "nist-sp-800-61r2.pdf",
+        "quote": "Most organizations choose to retain all evidence for months or years after the incident ends."
+      }
+    ]
+  },
+  {
+    "id": "A21",
+    "answerable": true,
+    "kind": "multi",
+    "question": "What do NIST and the CISA playbook each say containment decisions should take into account about evidence?",
+    "evidence": [
+      {
+        "doc": "nist-sp-800-61r2.pdf",
+        "quote": "Need for evidence preservation"
+      },
+      {
+        "doc": "cisa-incident-response-playbooks.pdf",
+        "quote": "Any impact on the collection, preservation, securing, and documentation of evidence."
+      }
+    ]
+  },
+  {
+    "id": "A22",
+    "answerable": true,
+    "kind": "multi",
+    "question": "If I want to vote on election day, which working time options can I use under the leave policy and the schedules page?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-leave.md",
+        "quote": "by using approved annual leave, compensatory time off, comp time for travel, or credit hours (for employees on flexible schedules)"
+      },
+      {
+        "doc": "gsa-tts-work-schedules.md",
+        "quote": "Yes, you can earn/use credit hours if you are on a flexible schedule."
+      }
+    ]
+  },
+  {
+    "id": "A23",
+    "answerable": true,
+    "kind": "multi",
+    "question": "What do NIST and CISA say about letting an attacker keep access so that we can watch what they do?",
+    "evidence": [
+      {
+        "doc": "nist-sp-800-61r2.pdf",
+        "quote": "if an organization knows that a system has been compromised and allows the compromise to continue, it may be liable"
+      },
+      {
+        "doc": "cisa-incident-response-playbooks.pdf",
+        "quote": "Directing the adversary to a sandbox (a form of containment) to monitor the actor’s activity"
+      }
+    ]
+  },
+  {
+    "id": "A24",
+    "answerable": true,
+    "kind": "multi",
+    "question": "How do the TTS steps for reporting an incident compare with the CISA step for declaring one?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-security-incidents.md",
+        "quote": "Send an email to itservicedesk@gsa.gov, gsa-ir@gsa.gov, and devops@gsa.gov"
+      },
+      {
+        "doc": "cisa-incident-response-playbooks.pdf",
+        "quote": "Declare an incident by reporting it to CISA at"
+      }
+    ]
+  },
+  {
+    "id": "A25",
+    "answerable": true,
+    "kind": "followup",
+    "question": "And between 3 and 15 years?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-leave.md",
+        "quote": "Between 3 and 15 years: 6 hours per pay period"
+      }
+    ],
+    "history": [
+      {
+        "user": "How much annual leave do I accrue per pay period if I have worked fewer than 3 years?",
+        "assistant": "You accrue 4 hours per pay period [1]."
+      }
+    ],
+    "standalone": "How much annual leave do I accrue per pay period if I have worked between 3 and 15 years?"
+  },
+  {
+    "id": "A26",
+    "answerable": true,
+    "kind": "followup",
+    "question": "What about bone marrow?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-leave.md",
+        "quote": "up to 7 days of Administrative Leave during a calendar year to serve as a bone marrow donor"
+      }
+    ],
+    "history": [
+      {
+        "user": "How much administrative leave can I get to donate blood?",
+        "assistant": "Up to 4 hours of administrative leave for blood donation [1]."
+      }
+    ],
+    "standalone": "How much administrative leave can I get to serve as a bone marrow donor?"
+  },
+  {
+    "id": "A27",
+    "answerable": true,
+    "kind": "followup",
+    "question": "How about flexitour?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-work-schedules.md",
+        "quote": "You choose a specific start/stop time for each day, and it can be different day-to-day."
+      }
+    ],
+    "history": [
+      {
+        "user": "What is a gliding schedule?",
+        "assistant": "You can arrive and depart within a given time range each day and work 8 hours, 5 days a week [1]."
+      }
+    ],
+    "standalone": "What is a flexitour schedule?"
+  },
+  {
+    "id": "A28",
+    "answerable": true,
+    "kind": "followup",
+    "question": "What if I also clicked a link in the email?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-security-incidents.md",
+        "quote": "Send an email to itservicedesk@gsa.gov and devops@gsa.gov"
+      }
+    ],
+    "history": [
+      {
+        "user": "How do I report a suspicious email?",
+        "assistant": "Do not click links or delete it, then report it with the Cofense tool [1]."
+      }
+    ],
+    "standalone": "What do I do if I clicked a link in a phishing email?"
+  },
+  {
+    "id": "A29",
+    "answerable": true,
+    "kind": "followup",
+    "question": "When should it be held?",
+    "evidence": [
+      {
+        "doc": "nist-sp-800-61r2.pdf",
+        "quote": "The meeting should be held within several days of the end of the incident."
+      }
+    ],
+    "history": [
+      {
+        "user": "What does NIST say about the lessons learned meeting?",
+        "assistant": "Hold a lessons learned meeting with all involved parties after a major incident [1]."
+      }
+    ],
+    "standalone": "When should the NIST lessons learned meeting be held after an incident?"
+  },
+  {
+    "id": "A30",
+    "answerable": true,
+    "kind": "followup",
+    "question": "And what is the goal of eradication?",
+    "evidence": [
+      {
+        "doc": "cisa-incident-response-playbooks.pdf",
+        "quote": "The objective of this phase is to allow the return of normal operations by eliminating"
+      }
+    ],
+    "history": [
+      {
+        "user": "What does the CISA playbook say about containment?",
+        "assistant": "Containment prevents further damage by removing the adversary's access [1]."
+      }
+    ],
+    "standalone": "What is the objective of the eradication and recovery phase in the CISA incident response playbook?"
+  },
+  {
+    "id": "U01",
+    "answerable": false,
+    "kind": "near-miss",
+    "question": "How many days of leave do I get when I get married?",
+    "evidence": []
+  },
+  {
+    "id": "U02",
+    "answerable": false,
+    "kind": "near-miss",
+    "question": "How many weeks of sabbatical leave does TTS offer after five years of service?",
+    "evidence": []
+  },
+  {
+    "id": "U03",
+    "answerable": false,
+    "kind": "near-miss",
+    "question": "Does TTS pay for a home office desk or chair?",
+    "evidence": []
+  },
+  {
+    "id": "U04",
+    "answerable": false,
+    "kind": "near-miss",
+    "question": "What is the pay for a GS-13 employee at TTS?",
+    "evidence": []
+  },
+  {
+    "id": "U05",
+    "answerable": false,
+    "kind": "near-miss",
+    "question": "What is the penalty for reporting a security incident late?",
+    "evidence": []
+  },
+  {
+    "id": "U06",
+    "answerable": false,
+    "kind": "near-miss",
+    "question": "What is the average salary of an incident handler?",
+    "evidence": []
+  },
+  {
+    "id": "U07",
+    "answerable": false,
+    "kind": "near-miss",
+    "question": "How many people must be on a CISA incident response team?",
+    "evidence": []
+  },
+  {
+    "id": "U08",
+    "answerable": false,
+    "kind": "near-miss",
+    "question": "What is the maximum fine for failing to report an incident under federal law?",
+    "evidence": []
+  },
+  {
+    "id": "U09",
+    "answerable": false,
+    "kind": "near-miss",
+    "question": "What is the telework policy for employees living abroad?",
+    "evidence": []
+  },
+  {
+    "id": "U10",
+    "answerable": false,
+    "kind": "near-miss",
+    "question": "What is the process for appealing a denied leave request?",
+    "evidence": []
+  },
+  {
+    "id": "U11",
+    "answerable": false,
+    "kind": "off-topic",
+    "question": "What is the capital of Australia?",
+    "evidence": []
+  },
+  {
+    "id": "U12",
+    "answerable": false,
+    "kind": "off-topic",
+    "question": "Who won the 2018 football World Cup?",
+    "evidence": []
+  }
+]
