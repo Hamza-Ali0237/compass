@@ -24,7 +24,10 @@ def norm(text: str) -> str:
 
 def main() -> None:
     chunks: dict[str, list[str]] = {}
-    for path in sorted((EVAL_DIR / "docs").iterdir()):
+    sources = sorted((EVAL_DIR / "docs").iterdir()) + sorted(
+        (EVAL_DIR.parent / "app" / "sample_docs").iterdir()
+    )
+    for path in sources:
         pages = parse(path.name, path.read_bytes())
         chunks[path.name] = [
             norm(c.text)
@@ -32,6 +35,7 @@ def main() -> None:
         ]
     questions = json.loads((EVAL_DIR / "questions.json").read_text())
     questions += json.loads((EVAL_DIR / "questions_stress.json").read_text())
+    questions += json.loads((EVAL_DIR / "questions_stress_samples.json").read_text())
     bad = [
         f"{q['id']} [{ev['doc']}]: {ev['quote'][:80]}"
         for q in questions

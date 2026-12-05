@@ -1,0 +1,122 @@
+[
+  {
+    "id": "T01",
+    "answerable": true,
+    "kind": "stress-samples",
+    "question": "Can I work from another country?",
+    "evidence": [
+      {
+        "doc": "employee-handbook.md",
+        "quote": "Working from another country for more than 30 days in a calendar year needs written approval"
+      }
+    ]
+  },
+  {
+    "id": "T02",
+    "answerable": true,
+    "kind": "stress-samples",
+    "question": "How does sick leave work?",
+    "evidence": [
+      {
+        "doc": "employee-handbook.md",
+        "quote": "Sick leave is separate and is not capped."
+      }
+    ]
+  },
+  {
+    "id": "T03",
+    "answerable": true,
+    "kind": "stress-samples",
+    "question": "When is my laptop ordered?",
+    "evidence": [
+      {
+        "doc": "onboarding-sop.md",
+        "quote": "Order a laptop and any peripherals at least 10 working days before the start date"
+      }
+    ]
+  },
+  {
+    "id": "T04",
+    "answerable": true,
+    "kind": "stress-samples",
+    "question": "What are the core hours?",
+    "evidence": [
+      {
+        "doc": "employee-handbook.md",
+        "quote": "Our core hours are 10:00 to 16:00 in your local time zone."
+      }
+    ]
+  },
+  {
+    "id": "T05",
+    "answerable": true,
+    "kind": "stress-samples",
+    "question": "Is there a home office budget?",
+    "evidence": [
+      {
+        "doc": "employee-handbook.md",
+        "quote": "We cover a home office stipend of 800 USD per year for equipment and furniture."
+      }
+    ]
+  },
+  {
+    "id": "T06",
+    "answerable": true,
+    "kind": "stress-samples",
+    "question": "What if I click a phishing link?",
+    "evidence": [
+      {
+        "doc": "information-security-policy.md",
+        "quote": "a phishing email you clicked"
+      }
+    ]
+  },
+  {
+    "id": "T07",
+    "answerable": true,
+    "kind": "stress-samples",
+    "question": "What is the parental leave?",
+    "evidence": [
+      {
+        "doc": "employee-handbook.md",
+        "quote": "Parental leave is 16 weeks fully paid for the primary caregiver"
+      }
+    ]
+  },
+  {
+    "id": "T08",
+    "answerable": true,
+    "kind": "stress-samples",
+    "question": "Can I use text messages for two-factor?",
+    "evidence": [
+      {
+        "doc": "information-security-policy.md",
+        "quote": "SMS codes are not an accepted second factor"
+      }
+    ]
+  },
+  {
+    "id": "T09",
+    "answerable": true,
+    "kind": "stress-samples",
+    "question": "How long do I have to file expenses?",
+    "evidence": [
+      {
+        "doc": "employee-handbook.md",
+        "quote": "Submit expenses within 60 days of the cost through the finance portal with an itemised receipt."
+      }
+    ]
+  },
+  {
+    "id": "T10",
+    "answerable": true,
+    "kind": "stress-samples",
+    "question": "When do I need to finish security training?",
+    "evidence": [
+      {
+        "doc": "onboarding-sop.md",
+        "quote": "must be finished within the first 5 working days"
+      }
+    ]
+  }
+]

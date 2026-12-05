@@ -78,3 +78,36 @@ scoring 0.578, so 0.70 would refuse it.
   gate, keep 0.33.
 - Until the end-to-end result decides, the default stays at 0.33. The
   per-document cap (2) and top_k (8) from Rule 2 are unchanged.
+
+## Amendment to Rule 3: stress set B (added before stress B was run)
+
+**What changed.** The stress set is now stress A (12 questions, written from
+section headings of the evaluation documents) plus stress B (10 questions,
+`questions_stress_samples.json`, about the three sample documents that
+`POST /documents/sample` loads, which is what a first-time visitor sees). The
+threshold rule becomes: the highest value in {0.33, 0.50, 0.60, 0.70} with at
+most **2 of 22** stress questions refused at the gate. The end-to-end
+exception (the model alone declines at least 10 of the 13 held-out
+near-misses, so keep 0.33) is unchanged, and the default stays 0.33 until it
+is decided.
+
+**Why.** Stress A was too easy. Its questions reuse the headings' own words,
+which appear verbatim in the evaluation documents, so every threshold passed
+and it did not reproduce the failure that prompted Rule 3: an ad-hoc question
+on the sample documents, "What happens on my first day?", scored 0.578 and
+would be refused at 0.70.
+
+**What was seen.** The repository owner and the author had both seen that
+0.578 result, and the author had seen a handful of other ad-hoc scores on the
+sample documents (for example "Can I work remotely?" at 0.742). Stress B was
+written afterwards, but not blind to those. To limit the bias, the "first
+day" question is excluded from stress B, no stress B question repeats an
+earlier ad-hoc question, and the 10 questions were written once from the
+sample documents' text, before any stress B run. Stress B is a stress set: it
+is never used for tuning, and it is checked at the gate level only (it is not
+part of `run_e2e.py`).
+
+**How it runs.** `run_stress.py` checks stress A against the evaluation
+corpus and stress B against the sample documents alone (each in its own
+collection, as a visitor would have them), then reports each set and the
+combined 22 at the four thresholds.
