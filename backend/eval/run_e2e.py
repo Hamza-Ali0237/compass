@@ -10,12 +10,14 @@ It measures what run_eval.py cannot: the real query rewrite on follow-ups,
 whether the model cites the right documents, how often the model itself
 declines, and the full /ask latency (retrieval plus the model call).
 
-It does not judge answer quality. Answers are saved in the output so you
-can read them. Writes eval/results_e2e.json and eval/RESULTS_E2E.md.
+It reports dev and held-out separately (eval/split.json), with held-out as
+the headline, and shows counts with 95% Wilson intervals. It does not judge
+answer quality. Answers are saved in the output so you can read them. Writes eval/results_e2e.json and eval/RESULTS_E2E.md.
 """
 
 import argparse
 import json
+import math
 import os
 import statistics
 import sys
@@ -114,60 +116,109 @@ def main() -> None:
         print(f"{q['id']} {q['kind']:<9} grounded={body['grounded']} "
               f"{seconds:.1f}s")
 
-    ans = [r for r in rows if r["answerable"]]
-    unans = [r for r in rows if not r["answerable"]]
-    follow = [r for r in ans if r["kind"] == "followup"]
-    multi = [r for r in ans if r["kind"] == "multi"]
-    done = [r["seconds"] for r in rows]
+    split = json.loads((EVAL_DIR / "split.json").read_text())
     summary = {
         "generated": date.today().isoformat(),
         "model": settings.llm_model,
-        "questions": len(rows),
-        "answerable_grounded": sum(r["grounded"] for r in ans) / max(len(ans), 1),
-        "false_refusal": sum(not r["grounded"] for r in ans) / max(len(ans), 1),
-        "correct_refusal": sum(not r["grounded"] for r in unans) / max(len(unans), 1),
-        "refused_by_gate_unanswerable": sum(r["gate_refusal"] for r in unans),
-        "refused_by_model_unanswerable": sum(
-            (not r["grounded"]) and not r["gate_refusal"] for r in unans
-        ),
-        "cites_a_correct_document": sum(r["cites_any_expected_doc"] for r in ans)
-        / max(len(ans), 1),
-        "multi_cites_every_document": sum(r["cites_expected_docs"] for r in multi)
-        / max(len(multi), 1),
-        "followups_rewritten": sum(
-            r["interpreted_question"] is not None for r in follow
-        ) / max(len(follow), 1),
-        "latency_seconds": {
-            "median": statistics.median(done),
-            "p95": percentile(done, 95),
-            "samples": len(done),
-        },
+        "heldout": summarise([r for r in rows if r["id"] in split["heldout"]]),
+        "dev": summarise([r for r in rows if r["id"] in split["dev"]]),
+        "all": summarise(rows),
     }
     (EVAL_DIR / "results_e2e.json").write_text(
         json.dumps({"summary": summary, "rows": rows}, indent=2)
     )
-    lat = summary["latency_seconds"]
-    md = [
+    md = render(summary)
+    (EVAL_DIR / "RESULTS_E2E.md").write_text(md)
+    print(md)
+
+
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    if n == 0:
+        return (0.0, 0.0)
+    p = k / n
+    denom = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom
+    return (max(0.0, centre - half), min(1.0, centre + half))
+
+
+def rate(k: int, n: int) -> dict:
+    lo, hi = wilson(k, n)
+    return {"k": k, "n": n, "lo": lo, "hi": hi}
+
+
+def fmt(r: dict) -> str:
+    if r["n"] == 0:
+        return "n/a"
+    return (
+        f"{r['k']}/{r['n']} ({r['k'] / r['n'] * 100:.0f}%, "
+        f"{r['lo'] * 100:.0f}-{r['hi'] * 100:.0f}%)"
+    )
+
+
+def summarise(rows: list[dict]) -> dict:
+    ans = [r for r in rows if r["answerable"]]
+    unans = [r for r in rows if not r["answerable"]]
+    follow = [r for r in ans if r["kind"] == "followup"]
+    multi = [r for r in ans if r["kind"] == "multi"]
+    secs = [r["seconds"] for r in rows] or [0.0]
+    return {
+        "questions": len(rows),
+        "answered_with_citation": rate(sum(r["grounded"] for r in ans), len(ans)),
+        "false_refusal": rate(sum(not r["grounded"] for r in ans), len(ans)),
+        "correct_refusal": rate(sum(not r["grounded"] for r in unans), len(unans)),
+        "unanswerable_refused_by_gate": rate(sum(r["gate_refusal"] for r in unans), len(unans)),
+        "unanswerable_refused_by_model": rate(
+            sum((not r["grounded"]) and not r["gate_refusal"] for r in unans), len(unans)
+        ),
+        "cites_a_correct_document": rate(sum(r["cites_any_expected_doc"] for r in ans), len(ans)),
+        "multi_cites_every_document": rate(sum(r["cites_expected_docs"] for r in multi), len(multi)),
+        "followups_rewritten": rate(
+            sum(r["interpreted_question"] is not None for r in follow), len(follow)
+        ),
+        "latency_seconds": {
+            "median": statistics.median(secs),
+            "p95": percentile(secs, 95),
+            "samples": len(secs),
+        },
+    }
+
+
+def render(summary: dict) -> str:
+    keys = [
+        ("Answerable questions answered with a citation", "answered_with_citation"),
+        ("False refusals (answerable, reported not grounded)", "false_refusal"),
+        ("Correct refusals (unanswerable, reported not grounded)", "correct_refusal"),
+        ("Unanswerable refused by the gate", "unanswerable_refused_by_gate"),
+        ("Unanswerable refused by the model", "unanswerable_refused_by_model"),
+        ("Answers citing a correct document", "cites_a_correct_document"),
+        ("Multi-document answers citing every expected document", "multi_cites_every_document"),
+        ("Follow-ups the rewrite changed", "followups_rewritten"),
+    ]
+    out = [
         "# End-to-end results (real `/ask`, real Groq calls)",
         "",
         f"Generated {summary['generated']} by `eval/run_e2e.py` with "
-        f"`{summary['model']}`. Raw rows and answers: "
-        "`eval/results_e2e.json`. Answer quality was not auto-judged.",
+        f"`{summary['model']}`, on the same dev and held-out split as "
+        "`RESULTS.md`. **Held-out is the headline.** Rates are count/total "
+        "with a 95% Wilson interval. Answer quality is not auto-judged; "
+        "answers are in `eval/results_e2e.json`.",
         "",
-        "| Metric | Value |",
-        "| --- | --- |",
-        f"| Answerable questions answered with a citation | {pct(summary['answerable_grounded'])} |",
-        f"| False refusals (answerable, reported not grounded) | {pct(summary['false_refusal'])} |",
-        f"| Correct refusals (unanswerable, reported not grounded) | {pct(summary['correct_refusal'])} |",
-        f"| Unanswerable refused by the gate / by the model | {summary['refused_by_gate_unanswerable']} / {summary['refused_by_model_unanswerable']} |",
-        f"| Answers citing a correct document | {pct(summary['cites_a_correct_document'])} |",
-        f"| Multi-document answers citing every expected document | {pct(summary['multi_cites_every_document'])} |",
-        f"| Follow-ups the rewrite changed | {pct(summary['followups_rewritten'])} |",
-        f"| `/ask` latency, median / p95 | {lat['median']:.1f} s / {lat['p95']:.1f} s (n={lat['samples']}) |",
-        "",
+        "| Metric | Held-out | Dev |",
+        "| --- | --- | --- |",
     ]
-    (EVAL_DIR / "RESULTS_E2E.md").write_text("\n".join(md))
-    print("\n".join(md))
+    for label, key in keys:
+        out.append(
+            f"| {label} | {fmt(summary['heldout'][key])} | {fmt(summary['dev'][key])} |"
+        )
+    for name in ("heldout", "dev"):
+        lat = summary[name]["latency_seconds"]
+        out.append(
+            f"| `/ask` latency, median / p95 ({name}) | "
+            f"{lat['median']:.1f} s / {lat['p95']:.1f} s (n={lat['samples']}) | |"
+        )
+    out.append("")
+    return "\n".join(out)
 
 
 if __name__ == "__main__":
