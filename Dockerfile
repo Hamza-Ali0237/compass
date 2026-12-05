@@ -37,6 +37,9 @@ WORKDIR /home/user/app
 
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
+    # Large wheels (grpcio via chromadb) can time out on a slow connection.
+    PIP_DEFAULT_TIMEOUT=120 \
+    PIP_RETRIES=8 \
     # fastembed reads this; we bake the weights here so the running
     # container never downloads them (see the warm step below).
     FASTEMBED_CACHE_PATH=/home/user/.cache/fastembed \
