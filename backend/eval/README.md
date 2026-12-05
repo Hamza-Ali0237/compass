@@ -64,3 +64,13 @@ Unanswerable questions have three kinds:
   text. Results on other kinds of documents will differ.
 - Retrieval metrics cannot tell whether the model's final answer is right.
   `run_e2e.py` saves the answers for reading but does not grade them.
+
+## Default changes made from these results
+
+Recorded 2026-12-06. `results.json` and `RESULTS.md` were generated under
+the previous defaults (rerank threshold 0.33, per-document cap 3, top_k 5).
+Both rules in `PROTOCOL.md` said to change, so we set the threshold to 0.70
+and the cap and top_k to 2 and 8. The evidence is thin: the multi-document
+gain is 1 of 7 held-out questions becoming 3 of 7, and the lowest held-out
+answerable score (0.701) sits right at the new threshold. Re-running
+`run_eval.py` now reports the new values as the current defaults.

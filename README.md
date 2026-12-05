@@ -21,8 +21,9 @@ FastAPI backend serves both the API and the built Next.js frontend from one
 origin. See [Deployment](#deployment).
 
 Compass is a focused demo, not a full product: no auth, no multi-user, one
-clean flow. The defensible features are the point: grounded answers,
-citations back to the source, and an honest "we don't know."
+clean flow. The aims are grounded answers, citations back to the source, and an
+honest "we don't know." We measured how well each holds up in
+`backend/eval/RESULTS.md`, including where it falls short.
 
 ## Status
 
@@ -36,16 +37,23 @@ Done:
   Fusion, so meaning and exact terms both count
 - Cross-encoder reranking: a tiny Jina reranker reads each fused candidate
   against the question and reorders them, sharpening what reaches the model
-- Multi-document reasoning: a per-document cap keeps one file from crowding
-  out the context, and a synthesis prompt combines and compares across
-  sources, citing each document the answer draws on
+- Multi-document context: a per-document cap (2 chunks) and a top 8 keep
+  one file from crowding out the context, and the prompt asks the model to
+  combine sources and cite each one. This is a known weak spot: on held-out
+  questions the context held every required document for 3 of 7
+  multi-document questions (43%, 95% interval 16-75%). See
+  `backend/eval/RESULTS.md`
 - Conversation memory: a chat thread with session-scoped history, so a
   follow-up like "what about contractors?" is rewritten into a standalone
   query before retrieval and answered in context
 - Grounded Q&A over Groq with inline citations to the source
-- Two-layer honesty: a cheap cosine pre-gate and a reranker relevance gate
-  decide before we call the model, and a grounded prompt backs them, so we
-  answer "we don't know" rather than guess
+- Two gates before the model is called (a cosine pre-gate, then a reranker
+  relevance threshold), plus a grounded prompt that tells the model to say it
+  does not know. On held-out questions the gates refused 8 of 16 unsupported
+  questions (both off-topic ones, the injection attempt, and 5 of 13
+  in-domain near-misses) and none of 25 answerable ones. The other
+  near-misses reach the model, and we have not yet measured how often it
+  declines them (`backend/eval/run_e2e.py` does, and has not been run)
 - Branded UI: drop zone, question box, polished answer panel with citation
   chips that link to their source snippet
 - Clear-documents control to reset between demos
@@ -125,13 +133,13 @@ documenting every variable. Nothing sensitive is committed.
 | `COMPASS_CORS_ORIGINS` | backend | Origins allowed to call the API | `http://localhost:3000` |
 | `COMPASS_LLM_MODEL` | backend | Groq model | `openai/gpt-oss-120b` |
 | `COMPASS_EMBEDDING_MODEL` | backend | fastembed model | `BAAI/bge-small-en-v1.5` |
-| `COMPASS_TOP_K` | backend | Fused chunks sent to the model per question | `5` |
+| `COMPASS_TOP_K` | backend | Fused chunks sent to the model per question | `8` |
 | `COMPASS_HYBRID_CANDIDATES` | backend | Cosine candidate pool that BM25 reranks | `50` |
 | `COMPASS_RRF_K` | backend | Reciprocal Rank Fusion constant | `60` |
 | `COMPASS_RERANKER_MODEL` | backend | fastembed cross-encoder for reranking | `jinaai/jina-reranker-v1-tiny-en` |
 | `COMPASS_RERANK_CANDIDATES` | backend | Fused candidates the reranker scores | `20` |
-| `COMPASS_RERANK_THRESHOLD` | backend | Reranker relevance floor for grounding (0 to 1) | `0.33` |
-| `COMPASS_PER_DOCUMENT_CAP` | backend | Max chunks from one document in the context | `3` |
+| `COMPASS_RERANK_THRESHOLD` | backend | Reranker relevance floor for grounding (0 to 1) | `0.70` |
+| `COMPASS_PER_DOCUMENT_CAP` | backend | Max chunks from one document in the context | `2` |
 | `COMPASS_HISTORY_MAX_EXCHANGES` | backend | Recent exchanges kept per session for the rewrite | `6` |
 | `COMPASS_SCORE_THRESHOLD` | backend | Cosine similarity floor, cheap pre-gate | `0.45` |
 | `COMPASS_CHUNK_SIZE` | backend | Chunk size in characters | `2000` |

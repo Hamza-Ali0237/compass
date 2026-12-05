@@ -26,7 +26,10 @@ class Settings(BaseSettings):
 
     # Retrieval. We pull a candidate pool by cosine, fuse it with a BM25
     # ranking over the same pool, and send the fused top_k to the model.
-    top_k: int = 5
+    # Settled on the held-out half of the eval set (eval/RESULTS.md): 8 chunks
+    # put every required document in context for more multi-document
+    # questions than 5, at the cost of more model tokens per question.
+    top_k: int = 8
     # Size of the cosine candidate pool that BM25 reranks and fusion draws
     # from. For the demo's corpus sizes this covers every chunk, so it is
     # full hybrid search; on a large store it bounds work to the nearest
@@ -48,12 +51,16 @@ class Settings(BaseSettings):
     # file, then backfill from the rest if the cap leaves us short (a
     # single-document question is unaffected). Below top_k so at least two
     # documents can share the context.
-    per_document_cap: int = 3
+    per_document_cap: int = 2
     # Rerank relevance floor, sigmoid-normalised to [0, 1]. This is the
     # primary honesty gate: below it we answer "we don't know" without
-    # calling the LLM. Tuned on the sample corpus, where answerable
-    # questions score above ~0.40 and off-topic ones below ~0.27.
-    rerank_threshold: float = 0.33
+    # calling the LLM. Chosen on the dev half of the eval set and confirmed
+    # on held-out (eval/RESULTS.md): 0.70 refuses far more unsupported
+    # questions than 0.33 with no answerable question refused there. The
+    # margin is thin (the lowest held-out answerable score is 0.701), and a
+    # vague but covered question can score lower, so lower it with
+    # COMPASS_RERANK_THRESHOLD if you see wrong refusals on your documents.
+    rerank_threshold: float = 0.70
 
     # Cosine similarity floor, applied before reranking as a cheap
     # pre-gate. Below this nothing is even semantically close, so we skip

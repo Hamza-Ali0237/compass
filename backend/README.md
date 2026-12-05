@@ -18,20 +18,26 @@ documents do not support an answer, we say so.
    same pool (Reciprocal Rank Fusion) so exact-term matches surface too,
    then rerank the fused pool with a cross-encoder that reads each candidate
    against the question. From the reranked pool we pick the top chunks while
-   capping how many come from any single document, so an answer that spans
-   documents is not crowded out by one.
+   capping how many come from any single document, to make room for a
+   second document in the context. That helps, but it is not reliable: on
+   held-out multi-document questions the context held every required
+   document 3 times in 7.
 3. We send those chunks to a Groq model with instructions to answer only
    from them, combine and compare across documents when the answer spans
    more than one, and cite each source inline. The answer comes back with
    citations.
 
-Honesty has two layers. A cheap cosine pre-gate stops obviously unrelated
-questions before any reranking, and the reranker's own relevance score is
-the primary gate: if even the best reranked chunk falls below the floor, we
-answer "we don't know" without calling the model. If chunks clear the gate
-but do not actually contain the answer, the model is instructed to say it
-does not know, and an answer that cites no source is reported as not
-grounded.
+Honesty has two layers, and we have measured the first. A cheap cosine
+pre-gate stops obviously unrelated questions, then the reranker's relevance
+score is the primary gate: if even the best reranked chunk falls below the
+floor, we answer "we don't know" without calling the model. On held-out
+questions that gate refused 8 of 16 unsupported ones (all off-topic and
+injection questions, 5 of 13 in-domain near-misses) and none of 25
+answerable ones (`eval/RESULTS.md`). Near-misses that clear the gate reach
+the model, which is told to say it does not know when the context does not
+cover the question, and an answer that cites no source is reported as not
+grounded. How often the model declines those is measured by
+`eval/run_e2e.py`, which has not been run yet.
 
 Conversation memory is session-scoped. We keep a short chat history per
 session (bounded to the most recent exchanges), held in the same registry
@@ -99,13 +105,13 @@ fill it in. Nothing sensitive is committed.
 | `COMPASS_CORS_ORIGINS` | Origins allowed to call the API | `http://localhost:3000` |
 | `COMPASS_LLM_MODEL` | Groq model | `openai/gpt-oss-120b` |
 | `COMPASS_EMBEDDING_MODEL` | fastembed model | `BAAI/bge-small-en-v1.5` |
-| `COMPASS_TOP_K` | Fused chunks sent to the model per question | `5` |
+| `COMPASS_TOP_K` | Fused chunks sent to the model per question | `8` |
 | `COMPASS_HYBRID_CANDIDATES` | Cosine candidate pool that BM25 reranks | `50` |
 | `COMPASS_RRF_K` | Reciprocal Rank Fusion constant | `60` |
 | `COMPASS_RERANKER_MODEL` | fastembed cross-encoder for reranking | `jinaai/jina-reranker-v1-tiny-en` |
 | `COMPASS_RERANK_CANDIDATES` | Fused candidates the reranker scores | `20` |
-| `COMPASS_RERANK_THRESHOLD` | Reranker relevance floor (0 to 1) | `0.33` |
-| `COMPASS_PER_DOCUMENT_CAP` | Max chunks from one document in the context | `3` |
+| `COMPASS_RERANK_THRESHOLD` | Reranker relevance floor (0 to 1) | `0.70` |
+| `COMPASS_PER_DOCUMENT_CAP` | Max chunks from one document in the context | `2` |
 | `COMPASS_HISTORY_MAX_EXCHANGES` | Recent exchanges kept per session for the rewrite | `6` |
 | `COMPASS_SCORE_THRESHOLD` | Cosine similarity floor, cheap pre-gate | `0.45` |
 | `COMPASS_CHUNK_SIZE` | Chunk size in characters | `2000` |

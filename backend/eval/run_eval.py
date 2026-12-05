@@ -453,6 +453,11 @@ def render(r: dict) -> str:
         "interval. Corpus: 5 public documents, "
         f"{r['corpus']['chunks']} chunks (`eval/SOURCES.md`).",
         "",
+        f"Defaults when this ran: rerank threshold "
+        f"{r['config']['rerank_threshold']}, per-document cap "
+        f"{r['config']['per_document_cap']}, top_k {r['config']['top_k']} "
+        "(`results.json` holds the full config).",
+        "",
         "## 1. Honesty gate (held-out)",
         "",
         "Gate-level refusals only, as the pipeline decides them before any "
