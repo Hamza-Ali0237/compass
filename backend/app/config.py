@@ -54,11 +54,13 @@ class Settings(BaseSettings):
     per_document_cap: int = 2
     # Rerank relevance floor, sigmoid-normalised to [0, 1]. This is the
     # primary honesty gate: below it we answer "we don't know" without
-    # calling the LLM. Kept at 0.33 for now. A higher value refuses more
-    # unsupported questions (0.70 refused 8 of 16 held-out ones against 2 of
-    # 16) but it can also refuse vague questions the documents do cover. The
-    # final value is decided by the stress set and the end-to-end run, see
-    # backend/eval/PROTOCOL.md (Rule 3).
+    # calling the LLM. Final value 0.33, settled by Rule 3 in
+    # backend/eval/PROTOCOL.md: after the metric correction the model alone
+    # declined 12 of 13 held-out near-misses, so a stricter gate is not needed,
+    # and stricter values refuse natural, covered questions (0.70 refused 5 of
+    # 10 on the sample documents). The margin is still thin for vocabulary
+    # gaps: "Is there a home office budget?" scores 0.349 because the document
+    # says "stipend".
     rerank_threshold: float = 0.33
 
     # Cosine similarity floor, applied before reranking as a cheap

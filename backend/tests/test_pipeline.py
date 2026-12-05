@@ -102,3 +102,44 @@ def test_rewrite_that_changes_nothing_is_not_surfaced(fake_llm):
     history = [{"user": "hi", "assistant": "hello"}]
     out = pipeline.answer(SID, "Remote work approval", history)
     assert out.interpreted_question is None
+
+
+# --- explicit refusals are not grounded, even when they cite -----------------
+
+def test_refusal_that_cites_a_source_is_not_grounded(fake_llm):
+    setup_doc()
+    fake_llm.reply = "I do not know the phone number based on the provided documents. [1]"
+    out = pipeline.answer(SID, "remote work approval")
+    assert out.grounded is False
+    assert out.citations == []
+    assert "[1]" not in out.answer
+
+
+def test_refusal_keeps_its_wording(fake_llm):
+    setup_doc()
+    fake_llm.reply = "The documents do not say how many days [1]. Nothing else applies."
+    out = pipeline.answer(SID, "remote work approval")
+    assert out.answer.startswith("The documents do not say how many days")
+    assert out.grounded is False
+
+
+def test_do_not_know_later_in_the_text_stays_grounded(fake_llm):
+    setup_doc()
+    fake_llm.reply = (
+        "Remote work needs manager approval [1]. "
+        "I do not know whether contractors are covered."
+    )
+    out = pipeline.answer(SID, "remote work approval")
+    assert out.grounded is True
+    assert [c.id for c in out.citations] == [1]
+    assert "[1]" in out.answer
+
+
+def test_partial_answer_that_leads_with_the_fact_stays_grounded(fake_llm):
+    setup_doc()
+    fake_llm.reply = (
+        "You may take up to 4 hours for a blood donation [1]. "
+        "The policies do not mention plasma."
+    )
+    out = pipeline.answer(SID, "remote work approval")
+    assert out.grounded is True and len(out.citations) == 1

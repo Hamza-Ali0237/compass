@@ -144,7 +144,12 @@ export default function AnswerPanel({
 
   // Rewrite inline [n] markers into links our custom renderer turns into
   // clickable citation chips, namespaced to this turn.
-  const linkedAnswer = response.answer.replace(
+  // An answer we could not ground cites nothing, so any [n] marker in it
+  // would be a chip pointing nowhere. Drop them.
+  const answerText = response.grounded
+    ? response.answer
+    : response.answer.replace(/\s*\[\d+\]/g, "");
+  const linkedAnswer = answerText.replace(
     /\[(\d+)\]/g,
     (_match, n) => `[${n}](#${prefix}-cite-${n})`,
   );

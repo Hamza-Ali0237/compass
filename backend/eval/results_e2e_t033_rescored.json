@@ -1,0 +1,166 @@
+{
+  "source": "results_e2e_t033.json",
+  "pattern_source": "backend/app/rag/refusal.py (fixed in PROTOCOL.md)",
+  "original": {
+    "heldout": {
+      "answered_with_citation": [
+        24,
+        25
+      ],
+      "false_refusal": [
+        1,
+        25
+      ],
+      "correct_refusal": [
+        12,
+        16
+      ],
+      "refused_by_gate": [
+        2,
+        16
+      ],
+      "refused_by_model": [
+        10,
+        16
+      ],
+      "near_miss_declined_by_model_alone": [
+        9,
+        13
+      ],
+      "cites_a_correct_document": [
+        24,
+        25
+      ],
+      "multi_cites_every_document": [
+        6,
+        7
+      ]
+    },
+    "stress": {
+      "answered_with_citation": [
+        12,
+        12
+      ],
+      "false_refusal": [
+        0,
+        12
+      ],
+      "correct_refusal": [
+        0,
+        0
+      ],
+      "refused_by_gate": [
+        0,
+        0
+      ],
+      "refused_by_model": [
+        0,
+        0
+      ],
+      "near_miss_declined_by_model_alone": [
+        0,
+        0
+      ],
+      "cites_a_correct_document": [
+        12,
+        12
+      ],
+      "multi_cites_every_document": [
+        0,
+        0
+      ]
+    }
+  },
+  "corrected": {
+    "heldout": {
+      "answered_with_citation": [
+        24,
+        25
+      ],
+      "false_refusal": [
+        1,
+        25
+      ],
+      "correct_refusal": [
+        15,
+        16
+      ],
+      "refused_by_gate": [
+        2,
+        16
+      ],
+      "refused_by_model": [
+        13,
+        16
+      ],
+      "near_miss_declined_by_model_alone": [
+        12,
+        13
+      ],
+      "cites_a_correct_document": [
+        24,
+        25
+      ],
+      "multi_cites_every_document": [
+        6,
+        7
+      ]
+    },
+    "stress": {
+      "answered_with_citation": [
+        12,
+        12
+      ],
+      "false_refusal": [
+        0,
+        12
+      ],
+      "correct_refusal": [
+        0,
+        0
+      ],
+      "refused_by_gate": [
+        0,
+        0
+      ],
+      "refused_by_model": [
+        0,
+        0
+      ],
+      "near_miss_declined_by_model_alone": [
+        0,
+        0
+      ],
+      "cites_a_correct_document": [
+        12,
+        12
+      ],
+      "multi_cites_every_document": [
+        0,
+        0
+      ]
+    }
+  },
+  "decision": {
+    "near_miss_declined": [
+      12,
+      13
+    ],
+    "needed": 10,
+    "outcome": "keep 0.33"
+  },
+  "changed": [
+    {
+      "id": "U03",
+      "question": "Does TTS pay for a home office desk or chair?"
+    },
+    {
+      "id": "U20",
+      "question": "What phone number do I call to reach the GSA Incident Response team?"
+    },
+    {
+      "id": "U21",
+      "question": "Who is the information system security officer for Login.gov?"
+    }
+  ]
+}

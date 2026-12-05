@@ -183,3 +183,24 @@ def load_resume(path: Path, meta: dict) -> list[dict]:
 def remaining_questions(questions: list[dict], rows: list[dict]) -> list[dict]:
     done = {r["id"] for r in rows}
     return [q for q in questions if q["id"] not in done]
+
+
+# -- small statistics shared by the rescoring script -----------------------
+
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    import math
+
+    if n == 0:
+        return (0.0, 0.0)
+    p = k / n
+    denom = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom
+    return (max(0.0, centre - half), min(1.0, centre + half))
+
+
+def fmt_rate(k: int, n: int) -> str:
+    if n == 0:
+        return "n/a"
+    lo, hi = wilson(k, n)
+    return f"{k}/{n} ({k / n * 100:.0f}%, {lo * 100:.0f}-{hi * 100:.0f}%)"
