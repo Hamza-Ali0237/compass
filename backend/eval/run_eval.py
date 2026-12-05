@@ -54,8 +54,17 @@ LABELS = {
     "bm25": "BM25 only (full corpus)",
     "hybrid_rrf": "Hybrid (dense + BM25, RRF)",
     "hybrid_rerank": "Hybrid + reranker",
-    "production": "Hybrid + reranker + cap 3, top 5 (what the model sees)",
+    "production": "Hybrid + reranker + per-document cap (what the model sees)",
 }
+
+
+def method_label(method: str, cfg: dict) -> str:
+    if method == "production":
+        return (
+            f"Hybrid + reranker + cap {cfg['per_document_cap']}, "
+            f"top {cfg['top_k']} (what the model sees)"
+        )
+    return LABELS[method]
 
 
 def norm(text: str) -> str:
@@ -503,7 +512,9 @@ def render(r: dict) -> str:
         f"{fmt(g['chosen']['false_refusal'])}). "
         + (
             "Held-out confirms the gain with false refusals within 5%, so "
-            "the default changes."
+            "Rule 1 alone would change the default. The final default was set "
+            "by Rule 3 (the stress sets and the end-to-end run), which "
+            "overrode it: see `eval/PROTOCOL.md` and `DECISIONS.md`."
             if g["change_default"]
             else "Held-out does not meet the change rule (a gain in correct "
             "refusal over the current default with false refusals at most "
@@ -578,6 +589,8 @@ def render(r: dict) -> str:
         name = cfg_name(row["cap"], row["top_k"])
         if (row["cap"], row["top_k"]) == (d0["cap"], d0["top_k"]):
             name += " (current default)"
+        if (row["cap"], row["top_k"]) == (3, 5):
+            name += " (previous default)"
         if (row["cap"], row["top_k"]) == (m["chosen"]["cap"], m["chosen"]["top_k"]):
             name += " (chosen on dev)"
         out.append(
@@ -590,7 +603,12 @@ def render(r: dict) -> str:
         f"**Selection (fixed in advance):** {m['rule']}. On dev this picks "
         f"**{cfg_name(m['chosen']['cap'], m['chosen']['top_k'])}**. "
         + (
-            "Held-out confirms a strictly higher share of multi-document "
+            "This is the current default. It was adopted after an earlier run "
+            "of this rule showed, on held-out, a strictly higher share of "
+            "multi-document questions with every document in context and no "
+            "loss of overall recall."
+            if (m["chosen"]["cap"], m["chosen"]["top_k"]) == (d0["cap"], d0["top_k"])
+            else "Held-out confirms a strictly higher share of multi-document "
             "questions with every document in context, with no loss of "
             "overall recall, so the default changes."
             if m["change_default"]
@@ -615,7 +633,7 @@ def render(r: dict) -> str:
         "",
         "A hit is one of the top 5 chunks containing the labelled evidence "
         "quote from the right document. MRR is over the top "
-        f"{MRR_CUTOFF} (the last row has 5 slots). Follow-ups use their "
+        f"{MRR_CUTOFF} (the last row has {r['config']['top_k']} slots). Follow-ups use their "
         "hand-written standalone rewrite. BM25 only ranks the whole corpus; "
         f"in production it reorders the top {r['config']['hybrid_candidates']} "
         "cosine candidates.",
@@ -626,7 +644,7 @@ def render(r: dict) -> str:
     for method in METHODS:
         d = r["retrieval"]["heldout"][method]
         out.append(
-            f"| {LABELS[method]} | {fmt(d['recall@5'])} | {d['mrr']:.3f} | "
+            f"| {method_label(method, r['config'])} | {fmt(d['recall@5'])} | {d['mrr']:.3f} | "
             f"{fmt(d['by_kind']['single'])} | {fmt(d['by_kind']['followup'])} | "
             f"{fmt(d['multi_recall@5'])} | {fmt(d['multi_all_docs@5'])} |"
         )
@@ -636,7 +654,7 @@ def render(r: dict) -> str:
     for method in METHODS:
         d = r["retrieval"]["dev"][method]
         out.append(
-            f"| {LABELS[method]} | {fmt(d['recall@5'])} | {d['mrr']:.3f} | "
+            f"| {method_label(method, r['config'])} | {fmt(d['recall@5'])} | {d['mrr']:.3f} | "
             f"{fmt(d['multi_all_docs@5'])} |"
         )
     lat = r["latency_ms"]
@@ -648,9 +666,9 @@ def render(r: dict) -> str:
         f"Median {lat['median']:.0f} ms, p95 {lat['p95']:.0f} ms over "
         f"{lat['samples']} runs ({lat['what']}). Models warmed first. "
         f"Hardware: {hw['platform']}, {hw['machine']}, Python "
-        f"{hw['python']}, CPU only. A newer machine will be faster. Full "
-        "`/ask` latency includes the Groq call and is measured by "
-        "`eval/run_e2e.py`.",
+        f"{hw['python']}, CPU only. A newer machine will be faster. "
+        "End-to-end latency, with the model call, is not measured: the "
+        "timings from our end-to-end run included our own pacing waits.",
         "",
     ]
     return "\n".join(out)

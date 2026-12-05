@@ -1,6 +1,6 @@
 {
   "generated": "2026-12-06",
-  "git_sha": "d64e6b60e70a75e2ed38b4f3b333ac4bf58f2684",
+  "git_sha": "dba852686f9db88fd33cc34844337bdfc10ab9cb",
   "hardware": {
     "platform": "macOS-12.7.6-x86_64-i386-64bit",
     "machine": "x86_64",
@@ -11,11 +11,11 @@
     "reranker_model": "jinaai/jina-reranker-v1-tiny-en",
     "chunk_size": 2000,
     "chunk_overlap": 300,
-    "top_k": 5,
+    "top_k": 8,
     "hybrid_candidates": 50,
     "rerank_candidates": 20,
     "rrf_k": 60,
-    "per_document_cap": 3,
+    "per_document_cap": 2,
     "score_threshold": 0.45,
     "rerank_threshold": 0.33
   },
@@ -236,13 +236,13 @@
       },
       "production": {
         "recall@5": {
-          "k": 22,
+          "k": 23,
           "n": 25,
-          "rate": 0.88,
-          "lo": 0.7004380781662651,
-          "hi": 0.9583325864293191
+          "rate": 0.92,
+          "lo": 0.7503348787704218,
+          "hi": 0.977780066308908
         },
-        "mrr": 0.7213333333333334,
+        "mrr": 0.7293333333333334,
         "multi_recall@5": {
           "k": 6,
           "n": 7,
@@ -273,11 +273,11 @@
             "hi": 0.9743210440510253
           },
           "followup": {
-            "k": 4,
+            "k": 5,
             "n": 6,
-            "rate": 0.6666666666666666,
-            "lo": 0.29998832134152864,
-            "hi": 0.9032306674407831
+            "rate": 0.8333333333333334,
+            "lo": 0.43649056343635395,
+            "hi": 0.9699474141282697
           }
         }
       }
@@ -488,11 +488,11 @@
           "hi": 0.9743210440510253
         },
         "multi_all_docs@5": {
-          "k": 2,
+          "k": 1,
           "n": 7,
-          "rate": 0.2857142857142857,
-          "lo": 0.0822171657090155,
-          "hi": 0.6410709098517873
+          "rate": 0.14285714285714285,
+          "lo": 0.02567895594897479,
+          "hi": 0.51313450331903
         },
         "by_kind": {
           "single": {
@@ -1354,8 +1354,8 @@
   "multidoc": {
     "rule": "max multi-document share with every document in the context on dev, not lowering overall recall; ties: current default, smaller top_k, smaller cap",
     "default": {
-      "cap": 3,
-      "top_k": 5
+      "cap": 2,
+      "top_k": 8
     },
     "dev": [
       {
@@ -1989,12 +1989,12 @@
       "cap": 2,
       "top_k": 8
     },
-    "change_default": true
+    "change_default": false
   },
   "latency_ms": {
     "what": "embed query + Chroma search + BM25 + fuse + rerank; no model call",
     "samples": 246,
-    "median": 1809.203050499491,
-    "p95": 4375.650150999718
+    "median": 2410.2893700001005,
+    "p95": 3450.6945650027774
   }
 }

@@ -1,10 +1,10 @@
 # Evaluation results (retrieval, gates, multi-document settings)
 
-Generated 2026-12-06 by `eval/run_eval.py` at commit `d64e6b60e7`. Raw numbers: `eval/results.json`. No model calls. The rules below were committed before the run (`eval/PROTOCOL.md`).
+Generated 2026-12-06 by `eval/run_eval.py` at commit `dba852686f`. Raw numbers: `eval/results.json`. No model calls. The rules below were committed before the run (`eval/PROTOCOL.md`).
 
 The 82 questions are split in half, stratified by type, with a fixed seed. Settings are chosen on dev only. **Held-out is the headline**: 41 questions (25 answerable, 16 unanswerable). Every rate is count/total with a 95% Wilson interval. Corpus: 5 public documents, 300 chunks (`eval/SOURCES.md`).
 
-Defaults when this ran: rerank threshold 0.33, per-document cap 3, top_k 5 (`results.json` holds the full config).
+Defaults when this ran: rerank threshold 0.33, per-document cap 2, top_k 8 (`results.json` holds the full config).
 
 ## 1. Honesty gate (held-out)
 
@@ -22,7 +22,7 @@ Held-out refusals by question type:
 | 0.33 (default) | 0/13 (0%, 0-23%) | 2/2 (100%, 34-100%) | 0/1 (0%, 0-79%) |
 | 0.70 (chosen) | 5/13 (38%, 18-64%) | 2/2 (100%, 34-100%) | 1/1 (100%, 21-100%) |
 
-**Selection (fixed in advance):** max correct refusal on dev subject to false refusal <= 5% on dev; ties: lower false refusal, then lower threshold. On dev this picks **0.70** (correct refusal 9/16 (56%, 33-77%), false refusal 1/25 (4%, 1-20%)). Held-out confirms the gain with false refusals within 5%, so the default changes.
+**Selection (fixed in advance):** max correct refusal on dev subject to false refusal <= 5% on dev; ties: lower false refusal, then lower threshold. On dev this picks **0.70** (correct refusal 9/16 (56%, 33-77%), false refusal 1/25 (4%, 1-20%)). Held-out confirms the gain with false refusals within 5%, so Rule 1 alone would change the default. The final default was set by Rule 3 (the stress sets and the end-to-end run), which overrode it: see `eval/PROTOCOL.md` and `DECISIONS.md`.
 
 Top rerank score of each held-out question, sorted. Answerable: 0.701, 0.748, 0.797, 0.81, 0.822, 0.833, 0.846, 0.849, 0.873, 0.881, 0.882, 0.885, 0.889, 0.899, 0.9, 0.908, 0.911, 0.915, 0.918, 0.922, 0.925, 0.938, 0.939, 0.947, 0.955. Unanswerable: 0.253, 0.263, 0.397, 0.432, 0.518, 0.528, 0.556, 0.666, 0.702, 0.723, 0.733, 0.74, 0.821, 0.823, 0.854, 0.91.
 
@@ -97,14 +97,14 @@ Per-document cap (off, 2, 3, 4) and top_k (5, 8), on the same reranked pool. "In
 | --- | --- | --- | --- | --- |
 | cap off, top_k 5 | 6/7 (86%, 49-97%) | 1/7 (14%, 3-51%) | 1/7 (14%, 3-51%) | 23/25 (92%, 75-98%) |
 | cap 2, top_k 5 | 5/7 (71%, 36-92%) | 2/7 (29%, 8-64%) | 2/7 (29%, 8-64%) | 19/25 (76%, 57-89%) |
-| cap 3, top_k 5 (current default) | 6/7 (86%, 49-97%) | 1/7 (14%, 3-51%) | 1/7 (14%, 3-51%) | 22/25 (88%, 70-96%) |
+| cap 3, top_k 5 (previous default) | 6/7 (86%, 49-97%) | 1/7 (14%, 3-51%) | 1/7 (14%, 3-51%) | 22/25 (88%, 70-96%) |
 | cap 4, top_k 5 | 6/7 (86%, 49-97%) | 1/7 (14%, 3-51%) | 1/7 (14%, 3-51%) | 22/25 (88%, 70-96%) |
 | cap off, top_k 8 | 6/7 (86%, 49-97%) | 2/7 (29%, 8-64%) | 1/7 (14%, 3-51%) | 23/25 (92%, 75-98%) |
-| cap 2, top_k 8 (chosen on dev) | 6/7 (86%, 49-97%) | 3/7 (43%, 16-75%) | 1/7 (14%, 3-51%) | 23/25 (92%, 75-98%) |
+| cap 2, top_k 8 (current default) (chosen on dev) | 6/7 (86%, 49-97%) | 3/7 (43%, 16-75%) | 1/7 (14%, 3-51%) | 23/25 (92%, 75-98%) |
 | cap 3, top_k 8 | 6/7 (86%, 49-97%) | 3/7 (43%, 16-75%) | 1/7 (14%, 3-51%) | 23/25 (92%, 75-98%) |
 | cap 4, top_k 8 | 6/7 (86%, 49-97%) | 3/7 (43%, 16-75%) | 1/7 (14%, 3-51%) | 23/25 (92%, 75-98%) |
 
-**Selection (fixed in advance):** max multi-document share with every document in the context on dev, not lowering overall recall; ties: current default, smaller top_k, smaller cap. On dev this picks **cap 2, top_k 8**. Held-out confirms a strictly higher share of multi-document questions with every document in context, with no loss of overall recall, so the default changes.
+**Selection (fixed in advance):** max multi-document share with every document in the context on dev, not lowering overall recall; ties: current default, smaller top_k, smaller cap. On dev this picks **cap 2, top_k 8**. This is the current default. It was adopted after an earlier run of this rule showed, on held-out, a strictly higher share of multi-document questions with every document in context and no loss of overall recall.
 
 Dev results for the same settings (used to choose):
 
@@ -121,7 +121,7 @@ Dev results for the same settings (used to choose):
 
 ## 3. Retrieval ablations (held-out)
 
-A hit is one of the top 5 chunks containing the labelled evidence quote from the right document. MRR is over the top 10 (the last row has 5 slots). Follow-ups use their hand-written standalone rewrite. BM25 only ranks the whole corpus; in production it reorders the top 50 cosine candidates.
+A hit is one of the top 5 chunks containing the labelled evidence quote from the right document. MRR is over the top 10 (the last row has 8 slots). Follow-ups use their hand-written standalone rewrite. BM25 only ranks the whole corpus; in production it reorders the top 50 cosine candidates.
 
 | Method | Recall@5 | MRR | Single | Follow-up | Multi: relevant chunk in top 5 | Multi: every document in top 5 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -129,7 +129,7 @@ A hit is one of the top 5 chunks containing the labelled evidence quote from the
 | BM25 only (full corpus) | 20/25 (80%, 61-91%) | 0.725 | 10/12 (83%, 55-95%) | 4/6 (67%, 30-90%) | 6/7 (86%, 49-97%) | 3/7 (43%, 16-75%) |
 | Hybrid (dense + BM25, RRF) | 22/25 (88%, 70-96%) | 0.734 | 11/12 (92%, 65-99%) | 5/6 (83%, 44-97%) | 6/7 (86%, 49-97%) | 2/7 (29%, 8-64%) |
 | Hybrid + reranker | 23/25 (92%, 75-98%) | 0.733 | 12/12 (100%, 76-100%) | 5/6 (83%, 44-97%) | 6/7 (86%, 49-97%) | 1/7 (14%, 3-51%) |
-| Hybrid + reranker + cap 3, top 5 (what the model sees) | 22/25 (88%, 70-96%) | 0.721 | 12/12 (100%, 76-100%) | 4/6 (67%, 30-90%) | 6/7 (86%, 49-97%) | 1/7 (14%, 3-51%) |
+| Hybrid + reranker + cap 2, top 8 (what the model sees) | 23/25 (92%, 75-98%) | 0.729 | 12/12 (100%, 76-100%) | 5/6 (83%, 44-97%) | 6/7 (86%, 49-97%) | 1/7 (14%, 3-51%) |
 
 Same table on dev:
 
@@ -139,8 +139,8 @@ Same table on dev:
 | BM25 only (full corpus) | 22/25 (88%, 70-96%) | 0.758 | 0/7 (0%, 0-35%) |
 | Hybrid (dense + BM25, RRF) | 19/25 (76%, 57-89%) | 0.671 | 2/7 (29%, 8-64%) |
 | Hybrid + reranker | 22/25 (88%, 70-96%) | 0.768 | 1/7 (14%, 3-51%) |
-| Hybrid + reranker + cap 3, top 5 (what the model sees) | 21/25 (84%, 65-94%) | 0.740 | 2/7 (29%, 8-64%) |
+| Hybrid + reranker + cap 2, top 8 (what the model sees) | 21/25 (84%, 65-94%) | 0.740 | 1/7 (14%, 3-51%) |
 
 ## 4. Retrieval latency (not a headline)
 
-Median 1809 ms, p95 4376 ms over 246 runs (embed query + Chroma search + BM25 + fuse + rerank; no model call). Models warmed first. Hardware: macOS-12.7.6-x86_64-i386-64bit, x86_64, Python 3.12.3, CPU only. A newer machine will be faster. Full `/ask` latency includes the Groq call and is measured by `eval/run_e2e.py`.
+Median 2410 ms, p95 3451 ms over 246 runs (embed query + Chroma search + BM25 + fuse + rerank; no model call). Models warmed first. Hardware: macOS-12.7.6-x86_64-i386-64bit, x86_64, Python 3.12.3, CPU only. A newer machine will be faster. End-to-end latency, with the model call, is not measured: the timings from our end-to-end run included our own pacing waits.
