@@ -255,3 +255,13 @@ def test_ask_stops_cleanly_on_a_daily_quota_429(monkeypatch):
     client = SimpleNamespace(post=lambda *a, **k: reply)
     with pytest.raises(QuotaExhausted):
         run_e2e.ask(client, "q")
+
+
+def test_pacer_totals_the_time_it_spends_waiting():
+    clock = Clock()
+    p = pacer(clock)
+    p.record(3000)
+    p.update(headers(tokens=100, reset="10s"))
+    p.before_call()
+    p.on_rate_limited(4)
+    assert p.slept == pytest.approx(10.5 + 5)

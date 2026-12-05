@@ -122,9 +122,11 @@ def ask(client: TestClient, question: str) -> tuple[dict, float, dict]:
     the model calls this ask made). Raises QuotaExhausted on a daily limit."""
     for _ in range(6):
         before = len(USAGE)
+        slept_before = PACER.slept
         start = time.perf_counter()
         r = client.post("/ask", json={"question": question})
-        elapsed = time.perf_counter() - start
+        # Our own pacing waits happen inside the call; they are not latency.
+        elapsed = time.perf_counter() - start - (PACER.slept - slept_before)
         calls = USAGE[before:]
         used = {
             "calls": len(calls),
@@ -180,7 +182,9 @@ def summarise(rows: list[dict]) -> dict:
     near = [r for r in unans if r["kind"] == "near-miss"]
     follow = [r for r in ans if r["kind"] == "followup"]
     multi = [r for r in ans if r["kind"] == "multi"]
-    secs = [r["seconds"] for r in rows] or [0.0]
+    # Older saved rows timed the call including our own pacing waits, so they
+    # are not valid latencies and are left out.
+    secs = [r["seconds"] for r in rows if r.get("latency_excludes_pacing")]
     used = [r for r in rows if r["groq_calls"] > 0]
     prompt = [r["prompt_tokens"] for r in used] or [0]
     completion = [r["completion_tokens"] for r in used] or [0]
@@ -202,8 +206,8 @@ def summarise(rows: list[dict]) -> dict:
             sum(r["interpreted_question"] is not None for r in follow), len(follow)
         ),
         "latency_seconds": {
-            "median": statistics.median(secs),
-            "p95": percentile(secs, 95),
+            "median": statistics.median(secs) if secs else None,
+            "p95": percentile(secs, 95) if secs else None,
             "samples": len(secs),
         },
         "groq_tokens_per_question": {
@@ -265,9 +269,15 @@ def render(summary: dict) -> str:
         if summary[name]["questions"] == 0:
             continue
         out.append("")
+        latency = (
+            f"`/ask` latency median {lat['median']:.1f} s, p95 {lat['p95']:.1f} s "
+            f"(n={lat['samples']}, our pacing waits excluded)"
+            if lat["samples"]
+            else "`/ask` latency not valid for these rows (the timings included our "
+            "own pacing waits)"
+        )
         out.append(
-            f"{label}: `/ask` latency median {lat['median']:.1f} s, p95 "
-            f"{lat['p95']:.1f} s (n={lat['samples']}). Groq tokens per "
+            f"{label}: {latency}. Groq tokens per "
             f"question that called the model (n={tok['questions_that_called_the_model']}): "
             f"prompt median {tok['prompt_median']:.0f}, p95 {tok['prompt_p95']:.0f}; "
             f"completion median {tok['completion_median']:.0f}, p95 {tok['completion_p95']:.0f}."
@@ -343,6 +353,7 @@ def main() -> None:
                     "heldout" if q["id"] in split["heldout"] else "dev"
                 ),
                 "question": q["question"], "seconds": round(seconds, 3),
+                "latency_excludes_pacing": True,
                 "grounded": body["grounded"],
                 "gate_refusal": body["answer"] == NO_ANSWER,
                 "cites_expected_docs": bool(expected) and expected <= cited,

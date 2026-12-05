@@ -1,0 +1,382 @@
+{
+  "meta": {
+    "model": "openai/gpt-oss-120b",
+    "threshold": 0.7,
+    "cap": 2,
+    "top_k": 8,
+    "subset": "core"
+  },
+  "summary": {
+    "generated": "2026-12-06",
+    "model": "openai/gpt-oss-120b",
+    "threshold": 0.7,
+    "cap": 2,
+    "top_k": 8,
+    "subset": "core",
+    "complete": false,
+    "answered": 9,
+    "planned": 53,
+    "heldout": {
+      "questions": 9,
+      "answered_with_citation": {
+        "k": 8,
+        "n": 9,
+        "lo": 0.5649937852319399,
+        "hi": 0.9801096286728695
+      },
+      "false_refusal": {
+        "k": 1,
+        "n": 9,
+        "lo": 0.019890371327130535,
+        "hi": 0.4350062147680601
+      },
+      "correct_refusal": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "unanswerable_refused_by_gate": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "unanswerable_refused_by_model": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "near_miss_declined_by_model_alone": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "cites_a_correct_document": {
+        "k": 8,
+        "n": 9,
+        "lo": 0.5649937852319399,
+        "hi": 0.9801096286728695
+      },
+      "multi_cites_every_document": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "followups_rewritten": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "latency_seconds": {
+        "median": null,
+        "p95": null,
+        "samples": 0
+      },
+      "groq_tokens_per_question": {
+        "questions_that_called_the_model": 9,
+        "prompt_median": 3181,
+        "prompt_p95": 3726,
+        "completion_median": 200,
+        "completion_p95": 321
+      }
+    },
+    "dev": {
+      "questions": 0,
+      "answered_with_citation": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "false_refusal": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "correct_refusal": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "unanswerable_refused_by_gate": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "unanswerable_refused_by_model": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "near_miss_declined_by_model_alone": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "cites_a_correct_document": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "multi_cites_every_document": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "followups_rewritten": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "latency_seconds": {
+        "median": null,
+        "p95": null,
+        "samples": 0
+      },
+      "groq_tokens_per_question": {
+        "questions_that_called_the_model": 0,
+        "prompt_median": 0,
+        "prompt_p95": 0,
+        "completion_median": 0,
+        "completion_p95": 0
+      }
+    },
+    "stress": {
+      "questions": 0,
+      "answered_with_citation": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "false_refusal": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "correct_refusal": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "unanswerable_refused_by_gate": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "unanswerable_refused_by_model": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "near_miss_declined_by_model_alone": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "cites_a_correct_document": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "multi_cites_every_document": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "followups_rewritten": {
+        "k": 0,
+        "n": 0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "latency_seconds": {
+        "median": null,
+        "p95": null,
+        "samples": 0
+      },
+      "groq_tokens_per_question": {
+        "questions_that_called_the_model": 0,
+        "prompt_median": 0,
+        "prompt_p95": 0,
+        "completion_median": 0,
+        "completion_p95": 0
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "A04",
+      "kind": "single",
+      "answerable": true,
+      "set": "heldout",
+      "question": "Who has to approve it if I want more than 80 hours of leave without pay?",
+      "seconds": 8.28,
+      "grounded": true,
+      "gate_refusal": false,
+      "cites_expected_docs": true,
+      "cites_any_expected_doc": true,
+      "interpreted_question": null,
+      "groq_calls": 1,
+      "prompt_tokens": 2486,
+      "completion_tokens": 179,
+      "answer": "To request **more than\u202f80\u202fhours of Leave\u202fWithout\u202fPay (LWOP)** you need written approval from **both**:\n\n1.\u202fYour **immediate supervisor**, **and**  \n2.\u202fYour **Business Unit Director**.  \n\n[1]"
+    },
+    {
+      "id": "A05",
+      "kind": "single",
+      "answerable": true,
+      "set": "heldout",
+      "question": "How many days of military leave can I take each year?",
+      "seconds": 4.872,
+      "grounded": true,
+      "gate_refusal": false,
+      "cites_expected_docs": true,
+      "cites_any_expected_doc": true,
+      "interpreted_question": null,
+      "groq_calls": 1,
+      "prompt_tokens": 1867,
+      "completion_tokens": 177,
+      "answer": "You are entitled to **15\u202fmilitary\u2011leave days each year** for active duty, active\u2011duty training, or inactive\u2011duty training as a National Guard or Reservist member, and you may carry over up to **15\u202fdays** into the next fiscal year[1]."
+    },
+    {
+      "id": "A06",
+      "kind": "single",
+      "answerable": true,
+      "set": "heldout",
+      "question": "What is the longest a single day can be on a variable day schedule?",
+      "seconds": 2.492,
+      "grounded": true,
+      "gate_refusal": false,
+      "cites_expected_docs": true,
+      "cites_any_expected_doc": true,
+      "interpreted_question": null,
+      "groq_calls": 1,
+      "prompt_tokens": 2383,
+      "completion_tokens": 96,
+      "answer": "The maximum number of hours you may work in a single day on a Variable\u202fDay schedule is **12\u202fhours**[4]."
+    },
+    {
+      "id": "A10",
+      "kind": "single",
+      "answerable": true,
+      "set": "heldout",
+      "question": "Should I switch off my computer if I notice suspicious activity?",
+      "seconds": 50.898,
+      "grounded": true,
+      "gate_refusal": false,
+      "cites_expected_docs": true,
+      "cites_any_expected_doc": true,
+      "interpreted_question": null,
+      "groq_calls": 1,
+      "prompt_tokens": 3267,
+      "completion_tokens": 211,
+      "answer": "No.\u202fIf you see unusual or suspicious activity you should **keep the computer powered on** so that evidence is not lost, and report the incident immediately (within\u202f1\u202fhour) to the GSA IT Service Desk.\u202f[1]"
+    },
+    {
+      "id": "A12",
+      "kind": "single",
+      "answerable": true,
+      "set": "heldout",
+      "question": "What is the approved way to share sensitive data during an active incident?",
+      "seconds": 33.804,
+      "grounded": true,
+      "gate_refusal": false,
+      "cites_expected_docs": true,
+      "cites_any_expected_doc": true,
+      "interpreted_question": null,
+      "groq_calls": 1,
+      "prompt_tokens": 3314,
+      "completion_tokens": 232,
+      "answer": "During an active incident,\u202fpotentially sensitive data must **not** be sent via Slack, GitHub, or email.\u202fThe **only approved method** for securely transmitting such data is **GSA Google\u202fDrive**\u202f[1]."
+    },
+    {
+      "id": "A14",
+      "kind": "single",
+      "answerable": true,
+      "set": "heldout",
+      "question": "What does the attrition attack vector mean?",
+      "seconds": 33.779,
+      "grounded": true,
+      "gate_refusal": false,
+      "cites_expected_docs": true,
+      "cites_any_expected_doc": true,
+      "interpreted_question": null,
+      "groq_calls": 1,
+      "prompt_tokens": 3353,
+      "completion_tokens": 212,
+      "answer": "The **attrition** attack vector refers to an attack that uses brute\u2011force techniques to compromise, degrade, or destroy systems, networks, or services. Examples include\u202fa distributed\u2011denial\u2011of\u2011service (DDoS) attack that impairs or denies access to a service or application, and brute\u2011force attacks against authentication mechanisms such as passwords, CAPTCHAs, or digital signatures\u202f[1][2]."
+    },
+    {
+      "id": "A15",
+      "kind": "single",
+      "answerable": true,
+      "set": "heldout",
+      "question": "What is a central incident response team?",
+      "seconds": 35.578,
+      "grounded": true,
+      "gate_refusal": false,
+      "cites_expected_docs": true,
+      "cites_any_expected_doc": true,
+      "interpreted_question": null,
+      "groq_calls": 1,
+      "prompt_tokens": 3181,
+      "completion_tokens": 200,
+      "answer": "A **central incident response team** is a single, organization\u2011wide team that is responsible for handling all security incidents across the entire organization.\u202fIt is the model used when the organization is relatively small or has little geographic diversity in its computing resources, allowing one team to manage incidents everywhere.\u202f[1]"
+    },
+    {
+      "id": "A16",
+      "kind": "single",
+      "answerable": true,
+      "set": "heldout",
+      "question": "Within how long must CISA receive a major incident report once the incident is declared?",
+      "seconds": 32.718,
+      "grounded": false,
+      "gate_refusal": false,
+      "cites_expected_docs": false,
+      "cites_any_expected_doc": false,
+      "interpreted_question": null,
+      "groq_calls": 1,
+      "prompt_tokens": 3726,
+      "completion_tokens": 172,
+      "answer": "CISA must receive the major\u2011incident report **within\u202f1\u202fhour of the agency\u2019s declaration of a major incident**[1\u2020L36-L38][2\u2020L25-L27]"
+    },
+    {
+      "id": "A18",
+      "kind": "single",
+      "answerable": true,
+      "set": "heldout",
+      "question": "When do we have to rebuild hardware after an incident?",
+      "seconds": 34.982,
+      "grounded": true,
+      "gate_refusal": false,
+      "cites_expected_docs": true,
+      "cites_any_expected_doc": true,
+      "interpreted_question": null,
+      "groq_calls": 1,
+      "prompt_tokens": 3036,
+      "completion_tokens": 321,
+      "answer": "Hardware should be rebuilt when the compromise is severe enough that the existing equipment cannot be trusted\u202f\u2014\u202fspecifically:\n\n* **If the incident involves rootkits.** The CISA playbook lists \u201cRebuilding hardware (required when the incident involves rootkits)\u201d as a key eradication activity\u202f[1].\n\n* **If a system is fully compromised.** NIST SP\u202f800\u201161 advises that \u201cIf a system has been fully compromised, rebuild it from scratch or restore it from a known good backup\u201d as part of wiping out all effects of the incident\u202f[3].\n\nThus, rebuild hardware when a rootkit is present or when a system is determined to be fully compromised; otherwise, other remediation (e.g., restoring from clean backups) may be sufficient."
+    }
+  ]
+}

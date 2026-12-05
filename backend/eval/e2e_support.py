@@ -63,7 +63,10 @@ class RatePacer:
         self.manual = tpm is not None or rpm is not None
         self.tpm = tpm if tpm is not None else FALLBACK_TPM
         self.rpm = rpm if rpm is not None else FALLBACK_RPM
-        self.clock, self.sleep, self.say = clock, sleep, say
+        self.say = say
+        self.clock = clock
+        self._sleep = sleep
+        self.slept = 0.0  # total seconds this pacer has spent waiting
         self.estimate = 3000  # tokens one call is expected to need
         self.remaining_tokens: int | None = None
         self.tokens_reset_at = 0.0
@@ -71,6 +74,10 @@ class RatePacer:
         self.headers_seen = False
         self._warned = False
         self._window: deque[tuple[float, int]] = deque()
+
+    def sleep(self, seconds: float) -> None:
+        self.slept += seconds
+        self._sleep(seconds)
 
     # -- reading responses ----------------------------------------------
     def update(self, headers: Mapping[str, str] | None) -> None:
