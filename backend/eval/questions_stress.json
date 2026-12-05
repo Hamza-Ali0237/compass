@@ -1,0 +1,146 @@
+[
+  {
+    "id": "S01",
+    "answerable": true,
+    "kind": "stress",
+    "question": "Jury duty?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-leave.md",
+        "quote": "When you are called to jury duty, your absence is marked as Court Leave"
+      }
+    ]
+  },
+  {
+    "id": "S02",
+    "answerable": true,
+    "kind": "stress",
+    "question": "Weather leave",
+    "evidence": [
+      {
+        "doc": "gsa-tts-leave.md",
+        "quote": "if you are prevented from safely working because of an unexpected event"
+      }
+    ]
+  },
+  {
+    "id": "S03",
+    "answerable": true,
+    "kind": "stress",
+    "question": "Unpaid leave rules",
+    "evidence": [
+      {
+        "doc": "gsa-tts-leave.md",
+        "quote": "If you have exhausted all other paid leave options, you can request Leave Without Pay (LWOP)."
+      }
+    ]
+  },
+  {
+    "id": "S04",
+    "answerable": true,
+    "kind": "stress",
+    "question": "Compressed schedule?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-work-schedules.md",
+        "quote": "you work longer than 8 hours each day, so that you do not have to work the full 10 days in a pay period"
+      }
+    ]
+  },
+  {
+    "id": "S05",
+    "answerable": true,
+    "kind": "stress",
+    "question": "Holiday pay on a flexible schedule",
+    "evidence": [
+      {
+        "doc": "gsa-tts-work-schedules.md",
+        "quote": "If you are on a flexible schedule, you will receive 8 hours for a holiday."
+      }
+    ]
+  },
+  {
+    "id": "S06",
+    "answerable": true,
+    "kind": "stress",
+    "question": "Reporting phishing",
+    "evidence": [
+      {
+        "doc": "gsa-tts-security-incidents.md",
+        "quote": "If you receive a suspicious email, follow these steps:"
+      }
+    ]
+  },
+  {
+    "id": "S07",
+    "answerable": true,
+    "kind": "stress",
+    "question": "What is an incident?",
+    "evidence": [
+      {
+        "doc": "gsa-tts-security-incidents.md",
+        "quote": "An occurrence that actually or potentially jeopardizes"
+      }
+    ]
+  },
+  {
+    "id": "S08",
+    "answerable": true,
+    "kind": "stress",
+    "question": "Responder rules",
+    "evidence": [
+      {
+        "doc": "gsa-tts-security-incidents.md",
+        "quote": "Responders to an incident (as defined above) are entitled to take steps to"
+      }
+    ]
+  },
+  {
+    "id": "S09",
+    "answerable": true,
+    "kind": "stress",
+    "question": "Containment strategy",
+    "evidence": [
+      {
+        "doc": "nist-sp-800-61r2.pdf",
+        "quote": "Organizations should create separate containment strategies for each major incident type"
+      }
+    ]
+  },
+  {
+    "id": "S10",
+    "answerable": true,
+    "kind": "stress",
+    "question": "Evidence retention",
+    "evidence": [
+      {
+        "doc": "nist-sp-800-61r2.pdf",
+        "quote": "Organizations should establish policy for how long evidence from an incident should be retained."
+      }
+    ]
+  },
+  {
+    "id": "S11",
+    "answerable": true,
+    "kind": "stress",
+    "question": "CISA preparation phase",
+    "evidence": [
+      {
+        "doc": "cisa-incident-response-playbooks.pdf",
+        "quote": "Preparation activities include:"
+      }
+    ]
+  },
+  {
+    "id": "S12",
+    "answerable": true,
+    "kind": "stress",
+    "question": "Vulnerability response",
+    "evidence": [
+      {
+        "doc": "cisa-incident-response-playbooks.pdf",
+        "quote": "Standard vulnerability management programs include phases for identifying, analyzing, remediating,"
+      }
+    ]
+  }
+]

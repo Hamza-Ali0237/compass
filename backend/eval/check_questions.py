@@ -31,6 +31,7 @@ def main() -> None:
             for c in chunk_pages(pages, settings.chunk_size, settings.chunk_overlap)
         ]
     questions = json.loads((EVAL_DIR / "questions.json").read_text())
+    questions += json.loads((EVAL_DIR / "questions_stress.json").read_text())
     bad = [
         f"{q['id']} [{ev['doc']}]: {ev['quote'][:80]}"
         for q in questions

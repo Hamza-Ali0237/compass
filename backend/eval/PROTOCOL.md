@@ -58,3 +58,23 @@ questions.
 - Latency is reported with the hardware and is not a headline.
 - End-to-end (`run_e2e.py`) reports dev and held-out separately, with
   held-out as the headline. It is run by the repository owner.
+
+## Rule 3: final rerank threshold default (added after Rule 1, before any stress run)
+
+Why: Rule 1 chose 0.70 on the dev half, but an ad-hoc check on the sample
+documents showed a vague, covered question ("What happens on my first day?")
+scoring 0.578, so 0.70 would refuse it.
+
+- `questions_stress.json` holds 12 short, underspecified questions the
+  documents do cover, written from section headings alone, before any
+  retrieval result. It is a stress set. It is never used for tuning and is
+  not part of the dev or held-out split.
+- Candidates: {0.33, 0.50, 0.60, 0.70}. The final default is the highest
+  candidate with at most 1 of the 12 stress questions refused at the gate
+  (`run_stress.py`).
+- Exception: if the end-to-end run (`run_e2e.py`, with threshold 0.33) shows
+  the model alone declines at least 75% of the held-out near-miss questions
+  (13 of them, so at least 10), meaning not grounded and not refused by the
+  gate, keep 0.33.
+- Until the end-to-end result decides, the default stays at 0.33. The
+  per-document cap (2) and top_k (8) from Rule 2 are unchanged.
