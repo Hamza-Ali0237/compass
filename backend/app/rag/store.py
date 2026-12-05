@@ -60,6 +60,9 @@ def add_chunks(
     embeddings: list[list[float]],
 ) -> None:
     collection = _collection(session_id)
+    # Re-uploading a filename replaces the old copy. Delete first rather
+    # than upsert, so a shorter re-upload leaves no stale high-index chunks.
+    collection.delete(where={"filename": filename})
     ids = [f"{filename}::{chunk.index}" for chunk in chunks]
     documents = [chunk.text for chunk in chunks]
     metadatas = [

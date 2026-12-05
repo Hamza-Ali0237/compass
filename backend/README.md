@@ -122,7 +122,7 @@ fill it in. Nothing sensitive is committed.
 | `COMPASS_MAX_QUESTION_CHARS` | Longest question accepted | `2000` |
 | `COMPASS_ASK_RATE_MAX` | Questions allowed per session per window | `10` |
 | `COMPASS_ASK_RATE_WINDOW_SECONDS` | Per-session ask rate window | `60` |
-| `COMPASS_GLOBAL_ASK_RATE_MAX` | Questions allowed across all sessions per window (Groq ceiling) | `45` |
+| `COMPASS_GLOBAL_ASK_RATE_MAX` | Model calls allowed across all sessions per window (Groq ceiling) | `45` |
 | `COMPASS_GLOBAL_ASK_WINDOW_SECONDS` | Global ask window | `60` |
 | `COMPASS_COOKIE_NAME` | Session cookie name | `compass_session` |
 | `COMPASS_COOKIE_SAMESITE` | Cookie SameSite policy (`none` for cross-domain prod) | `lax` |
@@ -155,12 +155,15 @@ when a rate is exceeded.
   Markdown, checked before the read), by how many documents a session may
   hold (`409` at the cap), and by an upload rate per session.
 - Questions are capped in length (`413`) and by an ask rate per session.
-- A process-wide ask ceiling (`COMPASS_GLOBAL_ASK_RATE_MAX`) caps total
-  question volume across every session. It is the hard limit on Groq usage:
-  once tripped, `/ask` returns `429` before any model call, so cookie
-  rotation cannot get past it. One question can cost up to two Groq calls
-  (the answer, plus a rewrite when the session has history), so the ceiling
-  is deliberately set on questions rather than raw model calls.
+- A process-wide ceiling (`COMPASS_GLOBAL_ASK_RATE_MAX`) caps total Groq
+  calls across every session, so cookie rotation cannot get past it. It
+  counts model calls, charged at the single place they are made: a first
+  question costs one, a follow-up costs two (query rewrite plus answer), and
+  a question refused at an honesty gate costs none. Once tripped, `/ask`
+  returns `429` with a `Retry-After` header.
+- When Groq itself is unavailable, `/ask` returns `429` (Groq is rate
+  limiting us, with Groq's own Retry-After) or `503` (Groq is unreachable or
+  rejected the call), each with a plain `detail` message the UI shows.
 
 Per-session limiter state is dropped when a session is cleared or swept, so
 it never outlives the session it belongs to.

@@ -89,9 +89,9 @@ class Settings(BaseSettings):
     # sessions. Enforced in app.limits with in-memory sliding windows (a
     # single-process demo). An upload over the size limit is rejected before
     # it is fully read; questions over the char limit before the model is
-    # called. Note that one question can cost up to two Groq calls (the
-    # answer, plus a query rewrite when the session has history), so the
-    # global ceiling is set on questions, not raw model calls.
+    # called. The global ceiling counts model calls, not questions: a first
+    # question costs one, a follow-up costs two (rewrite plus answer), and a
+    # question refused at an honesty gate costs none.
     max_upload_mb: float = 5.0
     max_documents_per_session: int = 5
     upload_rate_max: int = 20

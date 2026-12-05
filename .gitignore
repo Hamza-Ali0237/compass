@@ -19,3 +19,4 @@ backend/.fastembed_cache/
 # Local AI tooling instructions (kept on disk, not published)
 CLAUDE.md
 AGENTS.md
+.claude/
