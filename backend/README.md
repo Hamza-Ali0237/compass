@@ -31,14 +31,14 @@ Honesty has two layers, and the first is weaker than it sounds. A cheap
 cosine pre-gate stops obviously unrelated questions, then the reranker's
 relevance score is the primary gate: if even the best reranked chunk falls
 below the floor, we answer "we don't know" without calling the model. At the
-current floor (0.33) that gate refused 2 of 16 unsupported held-out questions
-(both off-topic) and none of 25 answerable ones (`eval/RESULTS.md`). In-domain
-questions the documents do not cover reach the model, which is told to say it
-does not know when the context does not cover the question, and an answer
-that cites no source is reported as not grounded. How often the model
-declines those is measured by `eval/run_e2e.py`, which has not been run yet.
-A higher floor refuses more, at the risk of refusing covered questions; we
-are testing that (`eval/PROTOCOL.md`, Rule 3).
+current floor (0.33) that gate catches off-topic questions and little else.
+In-domain questions the documents do not cover reach the model, which is told
+to say it does not know when the context does not cover the question. An answer
+that opens with an explicit refusal is returned as not grounded, with no
+citations, even if it cites a source (`app/rag/refusal.py`), and an answer that
+cites nothing is reported as not grounded. The measured counts, original and
+corrected, are in `eval/RESULTS_E2E_t033_rescored.md`, and the reasoning is in
+`DECISIONS.md` at the repository root.
 
 Conversation memory is session-scoped. We keep a short chat history per
 session (bounded to the most recent exchanges), held in the same registry
@@ -79,18 +79,26 @@ API at `http://localhost:8000`, interactive docs at `/docs`.
 
 ## Endpoints
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/health` | Liveness probe |
-| `POST` | `/documents` | Upload a document (multipart `file`) |
-| `GET` | `/documents` | List ingested documents and chunk counts |
-| `POST` | `/ask` | Ask a question, get a grounded answer with citations |
+| Method | Path | Purpose | Status codes |
+| --- | --- | --- | --- |
+| `GET` | `/health` | Liveness probe | 200 |
+| `POST` | `/documents` | Upload a document (multipart `file`) | 200; 400, 409, 413, 415, 422, 429 |
+| `POST` | `/documents/sample` | Load the bundled sample documents | 200; 409, 429 |
+| `GET` | `/documents` | List this session's documents and chunk counts | 200 |
+| `DELETE` | `/documents` | Clear this session's documents and chat history | 200 |
+| `POST` | `/ask` | Ask a question, get an answer with citations | 200; 400, 413, 429, 503 |
 
-Quick check:
+`/ask` returns 429 (with `Retry-After`) for a per-session rate limit, the global
+model-call ceiling, or the model provider rate limiting us, and 503 when there is
+no API key or the provider is unreachable. Each error has a plain `detail`.
+
+A session is a cookie, so keep a cookie jar when you call the API from a
+script. Without one, every call starts an empty session and `/ask` has nothing
+to search:
 
 ```bash
-curl -F "file=@handbook.pdf" http://localhost:8000/documents
-curl -X POST http://localhost:8000/ask \
+curl -c jar.txt -b jar.txt -F "file=@handbook.pdf" http://localhost:8000/documents
+curl -c jar.txt -b jar.txt -X POST http://localhost:8000/ask \
   -H "Content-Type: application/json" \
   -d '{"question":"What is the refund policy?"}'
 ```

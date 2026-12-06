@@ -38,11 +38,15 @@ for (const [i, name] of FILES.entries()) {
   console.log(`uploaded ${i + 1}/5 ${name}`);
 }
 await page.waitForTimeout(800);
-await page.screenshot({ path: path.join(outDir, "01-upload.png"), fullPage: false });
+await page.screenshot({ path: path.join(outDir, "01-upload.png"), fullPage: true });
 
-const turns = () => page.locator(".space-y-8 > div");
+// One conversation turn: the block that holds the visitor's question bubble.
+const turns = () => page.locator("div.space-y-4:has(> div.flex.flex-col.items-end)");
+// Groq's free tier limits tokens per minute, so we space the questions out.
+const ASK_DELAY_MS = Number(process.env.ASK_DELAY_MS ?? 55_000);
 
 async function ask(question) {
+  await page.waitForTimeout(ASK_DELAY_MS);
   const before = await turns().count();
   await page.getByRole("textbox").fill(question);
   await page.getByRole("textbox").press("Enter");
@@ -50,25 +54,40 @@ async function ask(question) {
   // Wait for this turn's answer or error to land.
   await turns().nth(before).locator("section, .text-danger").first().waitFor();
   await page.waitForTimeout(600);
+  if (await turns().nth(before).locator(".text-danger").count()) {
+    throw new Error(`The question failed in the interface: ${question}`);
+  }
   return before;
 }
 
+// Bounding box in page (document) coordinates, which is what a full-page clip needs.
+const pageBox = (locator) =>
+  locator.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + window.scrollX, y: r.top + window.scrollY, width: r.width, height: r.height };
+  });
+
 async function shootTurns(from, to, file) {
-  const first = await turns().nth(from).boundingBox();
-  const last = await turns().nth(to).boundingBox();
+  const first = await pageBox(turns().nth(from));
+  const last = await pageBox(turns().nth(to));
   const pad = 24;
-  const top = Math.max(0, first.y - pad);
+  const top = Math.max(0, first.y - 44);
   await page.screenshot({
     path: path.join(outDir, file),
     fullPage: true,
-    clip: { x: Math.max(0, first.x - pad), y: top, width: Math.min(1280, first.width + pad * 2), height: last.y + last.height + pad - top },
+    clip: {
+      x: Math.max(0, first.x - pad),
+      y: top,
+      width: Math.min(1280, first.width + pad * 2),
+      height: last.y + last.height + pad - top,
+    },
   });
   console.log(`saved ${file}`);
 }
 
 // 2. A cited answer (PDF source, page number).
 let i = await ask("How long do the records of an incident have to be kept under General Records Schedule 24?");
-await page.locator(".space-y-8 > div").nth(i).locator("button", { hasText: /^1$/ }).first().click().catch(() => {});
+await turns().nth(i).locator("button", { hasText: /^1$/ }).first().click().catch(() => {});
 await page.waitForTimeout(700);
 await shootTurns(i, i, "02-cited-answer.png");
 
