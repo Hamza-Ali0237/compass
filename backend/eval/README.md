@@ -7,18 +7,30 @@ READMEs come from the scripts below and the saved files they write.
 | --- | --- |
 | `docs/` | Five public documents (see `SOURCES.md` for sources and licenses) |
 | `questions.json` | 82 labelled questions: 50 answerable, 32 unanswerable |
+| `questions_stress.json` | Stress set A: 12 short questions about the evaluation documents |
+| `questions_stress_samples.json` | Stress set B: 10 natural questions about the bundled sample documents |
 | `split.json` | Dev and held-out halves, stratified, fixed seed (`make_split.py`) |
-| `PROTOCOL.md` | The selection rules, committed before the expanded run |
+| `PROTOCOL.md` | The selection rules and their dated amendments, committed before each run |
 | `check_questions.py` | Confirms every evidence quote exists in the documents (no retrieval) |
-| `run_eval.py` | Retrieval, honesty gate, and multi-document settings. No API key. Writes `results.json` and `RESULTS.md` |
-| `run_e2e.py` | Real `/ask` calls through Groq. Needs `GROQ_API_KEY`. Writes `results_e2e.json` and `RESULTS_E2E.md` |
+| `run_eval.py` | Retrieval, honesty gate, multi-document settings. No API key. Writes `results.json` and `RESULTS.md` |
+| `run_stress.py` | The stress sets at the gate. No API key. Writes `results_stress.json` and `RESULTS_STRESS.md` |
+| `run_e2e.py` | Real `/ask` calls through Groq. Needs `GROQ_API_KEY`. Writes `results_e2e_<tag>.json` and `RESULTS_E2E_<tag>.md`. Paces itself from Groq's rate-limit headers and can `--resume` |
+| `rescore_e2e.py` | Recomputes the refusal counts from saved answers with the corrected metric. No API calls. Writes `*_rescored.json` and `.md` |
+| `explain_refusal.py` | Shows what reached the model for one refused question. Writes `analysis_a23.json` |
+| `build_readme_results.py` | Fills the generated numbers in `README.md` and `DECISIONS.md` from the files above, and checks them with `--check` |
+| `e2e_support.py` | Pacing, quota and resume logic for `run_e2e.py` (tested) |
+
+The saved results in this folder come from one end-to-end run at the default
+settings (`results_e2e_t033.json`). A second run at a stricter threshold
+stopped on the provider's daily quota and is not used.
 
 Run from `backend/` with the virtual environment active:
 
 ```bash
 python eval/check_questions.py
 python eval/run_eval.py      # a few minutes on CPU, no key
-python eval/run_e2e.py       # a few minutes, uses Groq quota
+python eval/run_stress.py    # no key
+python eval/run_e2e.py --tag mine --subset core   # real Groq calls, uses quota
 ```
 
 ## How questions are written
