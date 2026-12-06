@@ -231,6 +231,8 @@ written. The `/ask` response is `answer`, `grounded`, `citations` and
   with them.
 - **PDFs are text only.** No tables, images or OCR.
 - **No streaming.** The whole answer arrives at once.
+- **Tables are shown as plain text.** If the model answers with a Markdown
+  table, the page does not render it and shows the pipe characters.
 - **The ceiling counts model calls.** The global limit
   (`COMPASS_GLOBAL_ASK_RATE_MAX`) counts calls to the model, so a follow-up
   costs two (rewrite and answer) and a question refused at a gate costs none.

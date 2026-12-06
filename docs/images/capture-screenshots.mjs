@@ -25,6 +25,8 @@ const FILES = [
   "cisa-incident-response-playbooks.pdf",
 ];
 
+// SCENES=3 retakes only the multi-document shot. Default is all five.
+const scenes = new Set((process.env.SCENES ?? "1,2,3,4,5").split(","));
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
 page.setDefaultTimeout(180_000);
@@ -34,11 +36,13 @@ await page.getByRole("textbox").waitFor();
 // 1. Upload the five documents, one at a time.
 for (const [i, name] of FILES.entries()) {
   await page.locator('input[type="file"]').setInputFiles(path.join(docsDir, name));
-  await page.getByText(name, { exact: false }).first().waitFor();
+  await page.waitForFunction((n) => document.body.innerText.includes(n), name);
   console.log(`uploaded ${i + 1}/5 ${name}`);
 }
 await page.waitForTimeout(800);
-await page.screenshot({ path: path.join(outDir, "01-upload.png"), fullPage: true });
+if (scenes.has("1")) {
+  await page.screenshot({ path: path.join(outDir, "01-upload.png"), fullPage: true });
+}
 
 // One conversation turn: the block that holds the visitor's question bubble.
 const turns = () => page.locator("div.space-y-4:has(> div.flex.flex-col.items-end)");
@@ -86,22 +90,31 @@ async function shootTurns(from, to, file) {
 }
 
 // 2. A cited answer (PDF source, page number).
-let i = await ask("How long do the records of an incident have to be kept under General Records Schedule 24?");
-await turns().nth(i).locator("button", { hasText: /^1$/ }).first().click().catch(() => {});
-await page.waitForTimeout(700);
-await shootTurns(i, i, "02-cited-answer.png");
+let i;
+if (scenes.has("2")) {
+  i = await ask("How long do the records of an incident have to be kept under General Records Schedule 24?");
+  await turns().nth(i).locator("button", { hasText: /^1$/ }).first().click().catch(() => {});
+  await page.waitForTimeout(700);
+  await shootTurns(i, i, "02-cited-answer.png");
+}
 
-// 3. A multi-document answer.
-i = await ask("If I want to vote on election day, which working time options can I use under the leave policy and the schedules page?");
-await shootTurns(i, i, "03-multi-document.png");
+// 3. A multi-document answer (the security policy and NIST).
+if (scenes.has("3")) {
+  i = await ask("What should we do with evidence when an incident happens at TTS, and how long does NIST say it should be kept?");
+  await shootTurns(i, i, "03-multi-document.png");
+}
 
 // 4. A follow-up, read in context.
-const a = await ask("How much annual leave do I accrue per pay period if I have worked for the federal government fewer than 3 years?");
-const b = await ask("And between 3 and 15 years?");
-await shootTurns(a, b, "04-follow-up.png");
+if (scenes.has("4")) {
+  const a = await ask("How much annual leave do I accrue per pay period if I have worked for the federal government fewer than 3 years?");
+  const b = await ask("And between 3 and 15 years?");
+  await shootTurns(a, b, "04-follow-up.png");
+}
 
 // 5. A refusal.
-i = await ask("What is the capital of Australia?");
-await shootTurns(i, i, "05-refusal.png");
+if (scenes.has("5")) {
+  i = await ask("What is the capital of Australia?");
+  await shootTurns(i, i, "05-refusal.png");
+}
 
 await browser.close();

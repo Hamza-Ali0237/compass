@@ -54,17 +54,18 @@ to the next?" Expected: 240 hours, cited to `gsa-tts-leave.md`.
 
 Ask:
 
-> If I want to vote on election day, which working time options can I use under the leave policy and the schedules page?
+> What should we do with evidence when an incident happens at TTS, and how long does NIST say it should be kept?
 
-Expected: an answer that combines the leave page (annual leave, comp time,
-credit hours for flexible schedules) with the schedules page (credit hours are
-only on flexible schedules), with citations to both `gsa-tts-leave.md` and
-`gsa-tts-work-schedules.md`.
+Expected: an answer that combines the TTS incident policy (do not delete or
+alter evidence) with NIST (keep a chain of custody; set a retention policy; the
+General Records Schedule 24 figure), with citations to both
+`gsa-tts-security-incidents.md` and `nist-sp-800-61r2.pdf`. This is the one in
+the README screenshot.
 
-Alternate (security documents): "What should we do with evidence when an
-incident happens at TTS, and how long does NIST say it should be kept?"
-Expected: citations to `gsa-tts-security-incidents.md` and
-`nist-sp-800-61r2.pdf`.
+Avoid for now: "If I want to vote on election day, which working time options
+can I use under the leave policy and the schedules page?" It retrieves well,
+but the model answered with a Markdown table and the page shows it as plain
+text with pipe characters, because the page does not render tables.
 
 Be honest on camera that this is the hardest kind of question: in our held-out
 measurements the right documents reach the model for under half of
