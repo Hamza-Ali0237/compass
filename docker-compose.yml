@@ -1,0 +1,20 @@
+# Run Compass locally with one command. It builds the same image the Hugging
+# Face Space used: the FastAPI backend serves the built Next.js frontend from
+# one origin, so there is one service, not two.
+#
+#   export GROQ_API_KEY=your-key     (or put it in a .env file beside this one)
+#   docker compose up --build
+#
+# Then open http://localhost:7860. The first build downloads the model weights
+# into the image (a few minutes, once); a start after that takes under a minute
+# while the models load.
+#
+# Only GROQ_API_KEY is required. Everything else has a working default. Add any
+# other COMPASS_* setting under `environment:` to change it.
+services:
+  compass:
+    build: .
+    ports:
+      - "7860:7860"
+    environment:
+      GROQ_API_KEY: "${GROQ_API_KEY:?Set GROQ_API_KEY first (export GROQ_API_KEY=your-key)}"

@@ -1,0 +1,63 @@
+{
+  "id": "A23",
+  "question": "What do NIST and CISA say about letting an attacker keep access so that we can watch what they do?",
+  "evidence": [
+    {
+      "doc": "nist-sp-800-61r2.pdf",
+      "quote": "if an organization knows that a system has been compromised and allows the compromise to continue, it may be liable"
+    },
+    {
+      "doc": "cisa-incident-response-playbooks.pdf",
+      "quote": "Directing the adversary to a sandbox (a form of containment) to monitor the actor\u2019s activity"
+    }
+  ],
+  "model_answer": "I do not know based on the provided documents.",
+  "rerank_top_score": 0.701,
+  "sent_to_model": [
+    {
+      "filename": "cisa-incident-response-playbooks.pdf",
+      "holds_evidence": false,
+      "starts": "can people. Major incident determination is required for breaches involving PII of 100,000"
+    },
+    {
+      "filename": "cisa-incident-response-playbooks.pdf",
+      "holds_evidence": false,
+      "starts": "of network data; discover associated host-based artifacts by examining host, firewall, and"
+    },
+    {
+      "filename": "nist-sp-800-61r2.pdf",
+      "holds_evidence": false,
+      "starts": "COMPUTER SECURITY INCIDENT HANDLING GUIDE 4 1. Introduction 1.1 Authority The National Ins"
+    },
+    {
+      "filename": "cisa-incident-response-playbooks.pdf",
+      "holds_evidence": false,
+      "starts": "TLP:CLEAR Exfiltration Exfiltration Over C2 Channel [T1041], Exfiltration Over Alternative"
+    },
+    {
+      "filename": "nist-sp-800-61r2.pdf",
+      "holds_evidence": false,
+      "starts": "connection points, such as virtual private networks (VPNs) and dedicated connections to ot"
+    },
+    {
+      "filename": "cisa-incident-response-playbooks.pdf",
+      "holds_evidence": false,
+      "starts": "the federal government understand which vulnerabilities are most critical to patch. CISA, "
+    },
+    {
+      "filename": "cisa-incident-response-playbooks.pdf",
+      "holds_evidence": false,
+      "starts": "TLP:CLEAR Communications and Logistics Establish local and cross-agency communication proc"
+    },
+    {
+      "filename": "gsa-tts-security-incidents.md",
+      "holds_evidence": false,
+      "starts": "To report a security incident, follow _all_ of the steps below: Please note that incidents"
+    }
+  ],
+  "evidence_in_reranked_pool": [
+    false,
+    false
+  ],
+  "pool_size": 20
+}

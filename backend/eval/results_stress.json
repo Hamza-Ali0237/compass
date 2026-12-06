@@ -1,0 +1,296 @@
+{
+  "generated": "2026-12-06",
+  "git_sha": "ee746b528c2375a8f5ef827ba3ffb19741546f34",
+  "rule": "highest of [0.33, 0.5, 0.6, 0.7] with at most 2 of 22 refused (stress A + B); subject to the end-to-end exception in PROTOCOL.md",
+  "tables": {
+    "A": [
+      {
+        "threshold": 0.33,
+        "refused": {
+          "k": 0,
+          "n": 12,
+          "rate": 0.0,
+          "lo": 0.0,
+          "hi": 0.2425007574992425
+        }
+      },
+      {
+        "threshold": 0.5,
+        "refused": {
+          "k": 0,
+          "n": 12,
+          "rate": 0.0,
+          "lo": 0.0,
+          "hi": 0.2425007574992425
+        }
+      },
+      {
+        "threshold": 0.6,
+        "refused": {
+          "k": 0,
+          "n": 12,
+          "rate": 0.0,
+          "lo": 0.0,
+          "hi": 0.2425007574992425
+        }
+      },
+      {
+        "threshold": 0.7,
+        "refused": {
+          "k": 0,
+          "n": 12,
+          "rate": 0.0,
+          "lo": 0.0,
+          "hi": 0.2425007574992425
+        }
+      }
+    ],
+    "B": [
+      {
+        "threshold": 0.33,
+        "refused": {
+          "k": 0,
+          "n": 10,
+          "rate": 0.0,
+          "lo": 0.0,
+          "hi": 0.2775401687666166
+        }
+      },
+      {
+        "threshold": 0.5,
+        "refused": {
+          "k": 1,
+          "n": 10,
+          "rate": 0.1,
+          "lo": 0.01787574951572113,
+          "hi": 0.4041563854975721
+        }
+      },
+      {
+        "threshold": 0.6,
+        "refused": {
+          "k": 1,
+          "n": 10,
+          "rate": 0.1,
+          "lo": 0.01787574951572113,
+          "hi": 0.4041563854975721
+        }
+      },
+      {
+        "threshold": 0.7,
+        "refused": {
+          "k": 5,
+          "n": 10,
+          "rate": 0.5,
+          "lo": 0.23658959361548731,
+          "hi": 0.7634104063845126
+        }
+      }
+    ],
+    "combined": [
+      {
+        "threshold": 0.33,
+        "refused": {
+          "k": 0,
+          "n": 22,
+          "rate": 0.0,
+          "lo": 1.3877787807814457e-17,
+          "hi": 0.14865952572596125
+        },
+        "passes_rule": true
+      },
+      {
+        "threshold": 0.5,
+        "refused": {
+          "k": 1,
+          "n": 22,
+          "rate": 0.045454545454545456,
+          "lo": 0.008069219301147859,
+          "hi": 0.21798489499518053
+        },
+        "passes_rule": true
+      },
+      {
+        "threshold": 0.6,
+        "refused": {
+          "k": 1,
+          "n": 22,
+          "rate": 0.045454545454545456,
+          "lo": 0.008069219301147859,
+          "hi": 0.21798489499518053
+        },
+        "passes_rule": true
+      },
+      {
+        "threshold": 0.7,
+        "refused": {
+          "k": 5,
+          "n": 22,
+          "rate": 0.22727272727272727,
+          "lo": 0.10122890794820358,
+          "hi": 0.4344035606295935
+        },
+        "passes_rule": false
+      }
+    ]
+  },
+  "gate_only_choice": 0.6,
+  "stress_a": [
+    {
+      "id": "S01",
+      "question": "Jury duty?",
+      "cosine_top1": 0.719,
+      "rerank_top1": 0.738,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S02",
+      "question": "Weather leave",
+      "cosine_top1": 0.711,
+      "rerank_top1": 0.732,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S03",
+      "question": "Unpaid leave rules",
+      "cosine_top1": 0.751,
+      "rerank_top1": 0.708,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S04",
+      "question": "Compressed schedule?",
+      "cosine_top1": 0.673,
+      "rerank_top1": 0.773,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S05",
+      "question": "Holiday pay on a flexible schedule",
+      "cosine_top1": 0.85,
+      "rerank_top1": 0.903,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S06",
+      "question": "Reporting phishing",
+      "cosine_top1": 0.79,
+      "rerank_top1": 0.754,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S07",
+      "question": "What is an incident?",
+      "cosine_top1": 0.776,
+      "rerank_top1": 0.925,
+      "retrieved_evidence": false
+    },
+    {
+      "id": "S08",
+      "question": "Responder rules",
+      "cosine_top1": 0.728,
+      "rerank_top1": 0.787,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S09",
+      "question": "Containment strategy",
+      "cosine_top1": 0.795,
+      "rerank_top1": 0.933,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S10",
+      "question": "Evidence retention",
+      "cosine_top1": 0.798,
+      "rerank_top1": 0.876,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S11",
+      "question": "CISA preparation phase",
+      "cosine_top1": 0.697,
+      "rerank_top1": 0.912,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "S12",
+      "question": "Vulnerability response",
+      "cosine_top1": 0.781,
+      "rerank_top1": 0.914,
+      "retrieved_evidence": true
+    }
+  ],
+  "stress_b": [
+    {
+      "id": "T01",
+      "question": "Can I work from another country?",
+      "cosine_top1": 0.679,
+      "rerank_top1": 0.799,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "T02",
+      "question": "How does sick leave work?",
+      "cosine_top1": 0.722,
+      "rerank_top1": 0.624,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "T03",
+      "question": "When is my laptop ordered?",
+      "cosine_top1": 0.625,
+      "rerank_top1": 0.631,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "T04",
+      "question": "What are the core hours?",
+      "cosine_top1": 0.738,
+      "rerank_top1": 0.927,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "T05",
+      "question": "Is there a home office budget?",
+      "cosine_top1": 0.612,
+      "rerank_top1": 0.349,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "T06",
+      "question": "What if I click a phishing link?",
+      "cosine_top1": 0.622,
+      "rerank_top1": 0.631,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "T07",
+      "question": "What is the parental leave?",
+      "cosine_top1": 0.703,
+      "rerank_top1": 0.625,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "T08",
+      "question": "Can I use text messages for two-factor?",
+      "cosine_top1": 0.709,
+      "rerank_top1": 0.755,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "T09",
+      "question": "How long do I have to file expenses?",
+      "cosine_top1": 0.751,
+      "rerank_top1": 0.731,
+      "retrieved_evidence": true
+    },
+    {
+      "id": "T10",
+      "question": "When do I need to finish security training?",
+      "cosine_top1": 0.763,
+      "rerank_top1": 0.785,
+      "retrieved_evidence": true
+    }
+  ]
+}

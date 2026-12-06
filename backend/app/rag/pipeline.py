@@ -11,7 +11,7 @@ then generate a grounded answer with citations (layer two).
 import re
 
 from app.config import settings
-from app.rag import conversation, embeddings, rerank, retrieval, store
+from app.rag import conversation, embeddings, refusal, rerank, retrieval, store
 from app.rag.chunking import chunk_pages
 from app.rag.parsing import parse
 from app.rag.prompt import build_messages
@@ -86,6 +86,15 @@ def answer(
 
     messages = build_messages(standalone, sources)
     text = _normalize_citations(generate(messages))
+
+    # An explicit refusal that still cites a source is not grounded: citing
+    # something does not make "I do not know" an answer. Return it as not
+    # grounded, with no citations and no dangling [n] markers.
+    if refusal.is_refusal(text):
+        return AskResponse(
+            answer=refusal.strip_markers(text), grounded=False, citations=[],
+            interpreted_question=interpreted,
+        )
 
     # Surface only the sources the model actually cited, in their order.
     cited_numbers = _cited_numbers(text)

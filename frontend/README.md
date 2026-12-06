@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Compass frontend
 
-## Getting Started
+The browser side of Compass: a chat thread where you drop in documents, ask
+questions, and read answers with clickable citations. It is Next.js, React 19,
+TypeScript, and Tailwind v4, with `react-markdown` rendering the answers.
 
-First, run the development server:
+It has no server of its own. `next.config.ts` sets `output: "export"`, so
+`npm run build` writes a static site to `out/`. In the Docker image the
+FastAPI backend serves that folder from the same origin as the API.
+
+## Run it
+
+Start the backend first (see the root `README.md`), then:
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. The page needs the backend at the address in
+`.env.local`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_BASE_URL` | Where the API lives. Empty means "the same origin", which is how the Docker image is built. | `http://localhost:8000` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`NEXT_PUBLIC_` values are baked into the page at build time and visible to
+anyone, so nothing secret goes here.
 
-## Learn More
+## Other commands
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run lint    # eslint
+npm run build   # static export into out/
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Where things are
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/app/page.tsx            the whole page: upload, sample set, chat, reset
+src/app/fonts.ts            self-hosted Clash Display, Switzer, JetBrains Mono
+src/components/DropZone     drag and drop upload
+src/components/DocumentList the uploaded files and their chunk counts
+src/components/QuestionBox  the input
+src/components/ChatThread   the conversation, one turn per question
+src/components/AnswerPanel  one answer: markdown, citation chips, source cards
+src/lib/api.ts              every call to the backend, and the response types
+```
 
-## Deploy on Vercel
+`src/lib/api.ts` is the only file that knows the backend's address. Every
+request sends credentials so the session cookie the backend sets comes back
+with it. That cookie is what keeps one visitor's documents apart from
+another's. We keep no data in `localStorage` or `sessionStorage`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+When a request fails, the backend's `detail` message is shown in the thread
+as written, so a rate limit or a Groq outage reads as a sentence rather than a
+status code.

@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  body { width: 1920px; height: 1080px; overflow: hidden; position: relative;
+    background: var(--ground); color: var(--ink); font-family: var(--font-display); margin: 0; }
+  * { box-sizing: border-box; }
+  .glow { position: absolute; border-radius: 999px; filter: blur(160px); opacity: var(--glow-opacity); }
+  .g1 { width: 760px; height: 760px; top: -320px; left: -160px; background: var(--glow1); }
+  .g2 { width: 700px; height: 700px; bottom: -360px; right: -180px; background: var(--glow2); }
+  .dots { position: absolute; inset: 0; background-image: radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 0);
+    background-size: 34px 34px; -webkit-mask-image: radial-gradient(ellipse 80% 75% at 45% 40%, #000 40%, transparent 100%); }
+  .wrap { position: relative; height: 100%; padding: 84px 100px;
+    display: flex; flex-direction: row; gap: 70px; }
+  .text { width: 760px; flex: none; display: flex; flex-direction: column; }
+  .kicker { font: 500 21px var(--font-mono); color: var(--ink-faint); letter-spacing: 0.06em; text-transform: uppercase; }
+  h1 { margin: 34px 0 0; font-size: 84px; line-height: 1.04;
+    font-weight: 600; letter-spacing: -0.03em; }
+  h1 .accent { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { margin-top: 30px; font-size: 29px; line-height: 1.4; color: var(--ink-dim); max-width: 700px; }
+  .chips { margin-top: auto; display: flex; flex-wrap: wrap; gap: 14px; }
+  .chip { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 14px 20px;
+    font: 500 21px var(--font-mono); color: var(--ink-dim); }
+  .chip b { color: var(--a1); font-weight: 600; }
+  .shot { flex: 1; min-height: 0; border: 1px solid var(--line);
+    border-radius: 22px; overflow: hidden; background: var(--surface); display: flex; flex-direction: column;
+    box-shadow: var(--shadow); }
+  .bar { flex: none; height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 20px;
+    border-bottom: 1px solid var(--line); }
+  .bar i { width: 13px; height: 13px; border-radius: 50%; background: var(--line); }
+  .view { flex: 1; min-height: 0; overflow: hidden; }
+  .view img { width: 100%; display: block; }
+  .foot { position: absolute; left: 100px; right: 100px; bottom: 34px;
+    display: flex; justify-content: space-between; font: 500 19px var(--font-mono); color: var(--ink-faint); }
+</style>
+<link rel="stylesheet" href="./blueprint.css" />
+</head>
+<body>
+  <div class="glow g1"></div><div class="glow g2"></div><div class="dots"></div>
+  <div class="wrap">
+    <div class="text">
+      <div class="kicker">Compass · Grounded document Q&amp;A</div>
+      <h1>Ask your documents.<br>Get answers you <span class="accent">can check</span>.</h1>
+      <div class="sub">Upload PDF, text or Markdown. Every answer cites its passage, and when the documents do not cover a question, Compass is built to say so.</div>
+      <div class="chips">
+        <div class="chip"><b>23/25</b> recall@5, held-out</div>
+        <div class="chip"><b>20/25</b> for dense search alone</div>
+        <div class="chip"><b>5</b> public documents, <b>82</b> questions</div>
+      </div>
+    </div>
+    <div class="shot">
+      <div class="bar"><i></i><i></i><i></i></div>
+      <div class="view"><img src="./02-cited-answer.png" alt="A cited answer in Compass" /></div>
+    </div>
+  </div>
+  <div class="foot"><span>Humza Ali · Struoware</span><span>Figures: backend/eval/results.json</span></div>
+</body>
+</html>

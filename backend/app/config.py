@@ -26,7 +26,10 @@ class Settings(BaseSettings):
 
     # Retrieval. We pull a candidate pool by cosine, fuse it with a BM25
     # ranking over the same pool, and send the fused top_k to the model.
-    top_k: int = 5
+    # Settled on the held-out half of the eval set (eval/RESULTS.md): 8 chunks
+    # put every required document in context for more multi-document
+    # questions than 5, at the cost of more model tokens per question.
+    top_k: int = 8
     # Size of the cosine candidate pool that BM25 reranks and fusion draws
     # from. For the demo's corpus sizes this covers every chunk, so it is
     # full hybrid search; on a large store it bounds work to the nearest
@@ -48,11 +51,16 @@ class Settings(BaseSettings):
     # file, then backfill from the rest if the cap leaves us short (a
     # single-document question is unaffected). Below top_k so at least two
     # documents can share the context.
-    per_document_cap: int = 3
+    per_document_cap: int = 2
     # Rerank relevance floor, sigmoid-normalised to [0, 1]. This is the
     # primary honesty gate: below it we answer "we don't know" without
-    # calling the LLM. Tuned on the sample corpus, where answerable
-    # questions score above ~0.40 and off-topic ones below ~0.27.
+    # calling the LLM. Final value 0.33, settled by Rule 3 in
+    # backend/eval/PROTOCOL.md: after the metric correction the model alone
+    # declined 12 of 13 held-out near-misses, so a stricter gate is not needed,
+    # and stricter values refuse natural, covered questions (0.70 refused 5 of
+    # 10 on the sample documents). The margin is still thin for vocabulary
+    # gaps: "Is there a home office budget?" scores 0.349 because the document
+    # says "stipend".
     rerank_threshold: float = 0.33
 
     # Cosine similarity floor, applied before reranking as a cheap
@@ -89,9 +97,9 @@ class Settings(BaseSettings):
     # sessions. Enforced in app.limits with in-memory sliding windows (a
     # single-process demo). An upload over the size limit is rejected before
     # it is fully read; questions over the char limit before the model is
-    # called. Note that one question can cost up to two Groq calls (the
-    # answer, plus a query rewrite when the session has history), so the
-    # global ceiling is set on questions, not raw model calls.
+    # called. The global ceiling counts model calls, not questions: a first
+    # question costs one, a follow-up costs two (rewrite plus answer), and a
+    # question refused at an honesty gate costs none.
     max_upload_mb: float = 5.0
     max_documents_per_session: int = 5
     upload_rate_max: int = 20

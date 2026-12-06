@@ -11,6 +11,7 @@ import math
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import groq
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -18,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from app import limits, samples, sessions
 from app.config import settings
 from app.rag import embeddings, parsing, pipeline, rerank, store
-from app.rag.llm import LLMNotConfigured
+from app.rag.llm import CeilingExceeded, LLMNotConfigured
 from app.rag.parsing import UnsupportedFileType
 from app.rag.store import Match
 from app.schemas import (
@@ -90,6 +91,15 @@ def _too_many(retry_after: float, detail: str) -> None:
     )
 
 
+def _groq_retry_after(exc: groq.RateLimitError) -> float:
+    """Seconds Groq asks us to wait, from its Retry-After header, with a
+    safe default when the header is absent or not a plain number."""
+    try:
+        return max(float(exc.response.headers["retry-after"]), 1.0)
+    except (KeyError, ValueError):
+        return 30.0
+
+
 def _enforce_upload_limits(session_id: str, filename: str | None) -> None:
     """Rate, type, and document-count checks shared by the upload and sample
     endpoints. Runs before the file is read or ingested."""
@@ -103,7 +113,13 @@ def _enforce_upload_limits(session_id: str, filename: str | None) -> None:
             status_code=415,
             detail="We support PDF, TXT, and Markdown files.",
         )
-    if len(store.list_documents(session_id)) >= settings.max_documents_per_session:
+    existing = store.list_documents(session_id)
+    # Re-uploading a file we already hold replaces it, so it never needs
+    # a new slot.
+    if (
+        filename not in existing
+        and len(existing) >= settings.max_documents_per_session
+    ):
         raise HTTPException(
             status_code=409,
             detail=(
@@ -168,8 +184,9 @@ def load_sample(
             retry, "You are uploading too quickly. Please wait a moment."
         )
     documents = samples.load_samples()
-    existing = len(store.list_documents(session_id))
-    if existing + len(documents) > settings.max_documents_per_session:
+    held = store.list_documents(session_id)
+    new_count = sum(1 for name, _ in documents if name not in held)
+    if len(held) + new_count > settings.max_documents_per_session:
         raise HTTPException(
             status_code=409,
             detail=(
@@ -223,23 +240,38 @@ def ask(
                 f"or fewer."
             ),
         )
-    # Per-session pace first, so one visitor cannot spend the shared budget,
-    # then the global ceiling that caps Groq usage across all sessions.
+    # Per-session pace first, so one visitor cannot spend the shared budget.
+    # The global ceiling is charged per model call inside rag.llm.generate.
     retry = limits.check_ask_session(session_id)
     if retry is not None:
         _too_many(
             retry, "You are asking questions too quickly. Please wait a moment."
-        )
-    retry = limits.check_global_ask()
-    if retry is not None:
-        _too_many(
-            retry, "Compass is busy right now. Please try again in a moment."
         )
     try:
         history = sessions.get_history(session_id)
         response = pipeline.answer(session_id, question, history)
     except LLMNotConfigured as exc:
         raise HTTPException(status_code=503, detail=str(exc))
+    except CeilingExceeded as exc:
+        _too_many(
+            exc.retry_after,
+            "Compass is busy right now. Please try again in a moment.",
+        )
+    except groq.RateLimitError as exc:
+        _too_many(
+            _groq_retry_after(exc),
+            "Our language model provider is rate limiting us right now. "
+            "Please try again in a moment.",
+        )
+    except groq.APIError:
+        logger.exception("Groq call failed")
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "We could not reach our language model provider. "
+                "Please try again shortly."
+            ),
+        )
     # Record the exchange so the next follow-up can be read in context.
     sessions.append_exchange(session_id, question, response.answer)
     return response
