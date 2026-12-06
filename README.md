@@ -1,15 +1,3 @@
----
-title: Compass
-emoji: 🌍
-colorFrom: gray
-colorTo: green
-sdk: docker
-app_port: 7860
-pinned: false
-license: apache-2.0
-short_description: Ask your documents in plain language and get answers.
----
-
 # Compass
 
 Compass answers questions from your own documents, cites the passage each
@@ -260,7 +248,9 @@ Key points:
   container never downloads them. They are also warmed at startup, so the
   first visitor does not wait for a lazy load.
 - The container listens on port 7860 (the Spaces default, declared as
-  `app_port` in this README's metadata) and runs a single uvicorn worker.
+  `app_port` in the Space settings block kept in
+  [`docs/huggingface-space-frontmatter.md`](docs/huggingface-space-frontmatter.md))
+  and runs a single uvicorn worker.
   Never scale past one worker or instance: the abuse limits, the global Groq
   ceiling, and the session registry are per-process in-memory.
 - Visitors were sent to the direct Space URL (`https://<user>-<space>.hf.space`),
@@ -273,8 +263,11 @@ Key points:
 2. In the Space settings, add a **secret** `GROQ_API_KEY`, and variables
    `COMPASS_COOKIE_SECURE=true`, `COMPASS_COOKIE_SAMESITE=lax`, and
    `COMPASS_CORS_ORIGINS=https://<user>-<space>.hf.space`.
-3. Add the Space as a git remote and push the repository. Hugging Face
-   builds the `Dockerfile` and starts the container.
+3. Put the Space settings block from
+   [`docs/huggingface-space-frontmatter.md`](docs/huggingface-space-frontmatter.md)
+   at the top of the `README.md` in the Hugging Face remote only, add the Space
+   as a git remote, and push. Hugging Face builds the `Dockerfile` and starts
+   the container.
 
 ## Author
 
